@@ -13,6 +13,7 @@ import { ComposerSurface } from "./composer-surface";
 import { ModelOnboardingNoticeBanner } from "./model-onboarding-notice";
 import type { ModelOnboardingState, ModelOnboardingSettingsSection } from "./model-onboarding";
 import { ModelSelector } from "./model-selector";
+import { cn } from "@/lib/utils";
 
 interface NewThreadViewProps {
   readonly workspaces: readonly WorkspaceRecord[];
@@ -118,9 +119,9 @@ export function NewThreadView({
 
   if (!workspace) {
     return (
-      <section className="canvas canvas--empty">
-        <div className="empty-panel">
-          <div className="session-header__eyebrow">新建会话</div>
+      <section className="flex flex-col items-center justify-center px-7 py-10 text-center">
+        <div className="mx-auto grid w-full max-w-[520px] gap-2">
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted-soft)]">新建会话</div>
           <h1>打开文件夹开始</h1>
           <p>先从侧边栏选择仓库，再启动本地或 worktree 会话。</p>
         </div>
@@ -129,18 +130,18 @@ export function NewThreadView({
   }
 
   return (
-    <section className="canvas canvas--new-thread">
-      <div className="new-thread">
-        <div className="new-thread__hero">
-          <div className="new-thread__logo" data-testid="new-thread-logo">
+    <section className="min-h-0 flex-1">
+      <div className="grid min-h-[calc(100vh-164px)] content-center gap-7">
+        <div className="grid justify-items-center gap-2.5 text-center">
+          <div className="grid h-16 w-16 place-items-center [&_svg]:block [&_svg]:h-16 [&_svg]:w-16" data-testid="new-thread-logo">
             <PiLogoMark />
           </div>
-          <div className="new-thread__eyebrow">新建会话</div>
-          <h1 className="new-thread__title">开始构建</h1>
-          <label className="new-thread__workspace-picker">
+          <div className="text-[13px] font-bold uppercase tracking-[0.12em] text-[var(--muted-soft)]">新建会话</div>
+          <h1 className="m-0 text-[52px] font-semibold tracking-[-0.06em] text-[var(--text-strong)]">开始构建</h1>
+          <label className="grid justify-items-center">
             <span className="sr-only">工作区</span>
             <select
-              className="new-thread__workspace"
+              className="rounded-full border border-[#dfe4ee] bg-white px-3.5 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
               value={workspace.id}
               onChange={(event) => onSelectWorkspace(event.target.value)}
             >
@@ -153,8 +154,8 @@ export function NewThreadView({
           </label>
         </div>
 
-        <div className="new-thread__composer composer">
-          <div className="conversation conversation--composer">
+        <div className="mx-auto w-full max-w-[820px] bg-transparent p-0">
+          <div className="w-full">
             <ComposerSurface
               lastError={lastError}
               activeSlashCommand={activeSlashCommand}
@@ -191,7 +192,7 @@ export function NewThreadView({
               onSelectMention={onSelectMention}
               textareaLabel="新建会话 prompt"
               textareaTestId="new-thread-composer"
-              textareaClassName="new-thread__textarea"
+              textareaClassName="min-h-[120px] resize-y border-none bg-transparent font-[inherit] text-lg leading-[1.6] text-[var(--text-strong)] focus:outline-none"
               textareaPlaceholder="向 pi 提问，输入 / 使用命令和技能"
               footer={(
                 <NewThreadComposerFooter
@@ -251,26 +252,32 @@ function NewThreadComposerFooter({
 }: NewThreadComposerFooterProps) {
   return (
     <>
-      <div className="composer__footer">
-        <div className="composer__footer-row">
-          <div className="composer__hint new-thread__hint">
-            <div className="new-thread__environment-group">
+      <div className="grid w-full gap-2.5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="text-xs text-[var(--muted-soft)] flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex gap-2">
               <button
-                className={`new-thread__environment ${environment === "local" ? "new-thread__environment--active" : ""}`}
+                className={cn(
+                  "rounded-full border border-[#dfe4ee] bg-[#f8f9fc] px-3 py-2 text-[13px] font-semibold text-[var(--muted-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]",
+                  environment === "local" && "border-[#cfd7ea] bg-[#eef2ff] text-[var(--text-strong)] dark:border-[rgba(124,107,245,0.3)] dark:bg-[rgba(124,107,245,0.12)]",
+                )}
                 type="button"
                 onClick={() => onSelectEnvironment("local")}
               >
                 <span>本地</span>
               </button>
               <button
-                className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
+                className={cn(
+                  "rounded-full border border-[#dfe4ee] bg-[#f8f9fc] px-3 py-2 text-[13px] font-semibold text-[var(--muted-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]",
+                  environment === "worktree" && "border-[#cfd7ea] bg-[#eef2ff] text-[var(--text-strong)] dark:border-[rgba(124,107,245,0.3)] dark:bg-[rgba(124,107,245,0.12)]",
+                )}
                 type="button"
                 onClick={() => onSelectEnvironment("worktree")}
               >
                 <span>Worktree</span>
               </button>
             </div>
-            <span className="new-thread__hint-separator">·</span>
+            <span className="text-[var(--muted-soft)]">·</span>
             <ModelSelector
               runtime={runtime}
               provider={provider}
@@ -287,7 +294,7 @@ function NewThreadComposerFooter({
             />
           </div>
 
-          <div className="composer__actions">
+          <div className="flex items-center gap-2">
             <input
               ref={fileInputRef}
               hidden
@@ -303,7 +310,7 @@ function NewThreadComposerFooter({
             />
             <button
               aria-label="添加文件"
-              className="icon-button composer__attach"
+              className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#dfe4ee] bg-[#f6f7fb] text-[var(--muted-soft)] transition-colors hover:bg-[#eef2ff] hover:text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)] dark:hover:bg-[var(--surface)]"
               type="button"
               onClick={() => fileInputRef.current?.click()}
             >

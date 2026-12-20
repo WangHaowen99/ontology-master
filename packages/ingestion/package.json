@@ -5,7 +5,11 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" } },
+  "exports": {
+    ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" },
+    "./pipeline": { "import": "./dist/pipeline.js", "types": "./dist/pipeline.d.ts" },
+    "./types": { "import": "./dist/types.js", "types": "./dist/types.d.ts" }
+  },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",

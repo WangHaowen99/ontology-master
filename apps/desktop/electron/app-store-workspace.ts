@@ -100,11 +100,11 @@ export async function selectWorkspace(store: AppStoreInternals, workspaceId: str
   }
 
   return syncWorkspace(store, workspaceId, {
-    selectedWorkspaceId: workspaceId,
-    selectedSessionId: store.state.selectedWorkspaceId === workspaceId ? store.state.selectedSessionId : "",
-    clearLastError: true,
-    refreshWorktrees: true,
-    activeView: "threads",
+      selectedWorkspaceId: workspaceId,
+      selectedSessionId: store.state.selectedWorkspaceId === workspaceId ? store.state.selectedSessionId : "",
+      clearLastError: true,
+      refreshWorktrees: true,
+      activeView: "data-import",
   });
 }
 
@@ -141,7 +141,7 @@ function selectionAfterArchiving(state: DesktopAppState, target: WorkspaceSessio
       selectedWorkspaceId: state.selectedWorkspaceId,
       selectedSessionId: state.selectedSessionId,
       clearLastError: true,
-      activeView: "threads",
+      activeView: "data-import",
     };
   }
 
@@ -151,7 +151,7 @@ function selectionAfterArchiving(state: DesktopAppState, target: WorkspaceSessio
       selectedWorkspaceId: state.selectedWorkspaceId,
       selectedSessionId: state.selectedSessionId,
       clearLastError: true,
-      activeView: "threads",
+      activeView: "data-import",
     };
   }
 
@@ -179,7 +179,7 @@ function selectionAfterArchiving(state: DesktopAppState, target: WorkspaceSessio
     selectedWorkspaceId: next?.workspaceId ?? target.workspaceId,
     selectedSessionId: next?.session.id ?? "",
     clearLastError: true,
-    activeView: "threads",
+    activeView: "data-import",
   };
 }
 
@@ -200,7 +200,7 @@ export async function unarchiveSession(
           ? target.sessionId
           : store.state.selectedSessionId,
       clearLastError: true,
-      activeView: "threads",
+      activeView: "data-import",
     });
   });
 }
@@ -232,7 +232,7 @@ export async function createSession(store: AppStoreInternals, input: CreateSessi
       selectedSessionId: snapshot.ref.sessionId,
       composerDraft: "",
       clearLastError: true,
-      activeView: "threads",
+      activeView: "data-import",
     });
   });
 }

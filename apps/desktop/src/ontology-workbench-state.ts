@@ -21,6 +21,15 @@ export type OntologyPhaseStatus = "pending" | "running" | "completed" | "failed"
 export type OntologyMessageRole = "user" | "assistant" | "system";
 export type OntologyExportFormat = "turtle" | "rdfxml" | "owlxml" | "jsonld";
 
+export interface OntologyMessageDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly createdAt: string;
+}
+
 export interface OntologyImportFileInput {
   readonly name: string;
   readonly path: string;
@@ -52,6 +61,55 @@ export interface ImportedOntologySource {
   readonly errorMessage?: string;
 }
 
+export interface OntologyModelingDirection {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly rationale?: string;
+}
+
+export interface OntologyDataPrecheckResult {
+  readonly summary: string;
+  readonly qualityScore: number;
+  readonly qualityFindings: readonly string[];
+  readonly qualityRisks: readonly string[];
+  readonly recommendations: readonly string[];
+  readonly modelingDirections: readonly OntologyModelingDirection[];
+  readonly completedAt: string;
+}
+
+export interface OntologyInterviewOption {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+}
+
+export interface OntologyInterviewQuestion {
+  readonly id: string;
+  readonly title: string;
+  readonly prompt: string;
+  readonly required: boolean;
+  readonly multiSelect: boolean;
+  readonly options: readonly OntologyInterviewOption[];
+  readonly freeTextPlaceholder?: string;
+}
+
+export interface OntologyInterviewAnswer {
+  readonly questionId: string;
+  readonly selectedOptionIds: readonly string[];
+  readonly note?: string;
+  readonly submittedAt: string;
+}
+
+export interface OntologyInterviewState {
+  readonly questions: readonly OntologyInterviewQuestion[];
+  readonly answers: readonly OntologyInterviewAnswer[];
+  readonly currentQuestionId: string | null;
+  readonly completed: boolean;
+  readonly startedAt?: string;
+  readonly completedAt?: string;
+}
+
 export interface OntologyPhaseRun {
   readonly id: OntologyPhaseId;
   readonly label: string;
@@ -67,6 +125,7 @@ export interface OntologyWorkbenchMessage {
   readonly role: OntologyMessageRole;
   readonly content: string;
   readonly timestamp: string;
+  readonly documents?: readonly OntologyMessageDocument[];
   readonly toolCalls?: readonly { readonly name: string; readonly args: string; readonly result?: string }[];
 }
 
@@ -86,10 +145,14 @@ export interface OntologyWorkbenchState {
   readonly sources: readonly ImportedOntologySource[];
   readonly selectedSourceIds: readonly string[];
   readonly modelingSessionRef: SessionRef | null;
+  readonly precheckSessionRef: SessionRef | null;
   readonly modelingStatus: OntologyModelingStatus;
   readonly activePhase: OntologyPhaseId | null;
   readonly phaseRuns: readonly OntologyPhaseRun[];
   readonly messages: readonly OntologyWorkbenchMessage[];
+  readonly precheckResult: OntologyDataPrecheckResult | null;
+  readonly selectedModelingDirectionIds: readonly string[];
+  readonly interview: OntologyInterviewState;
   readonly ontologyModel: OntologyModel | null;
   readonly exportSummary: OntologyExportSummary | null;
   readonly validationResult: ValidationResult | null;
@@ -124,10 +187,14 @@ export function createEmptyOntologyWorkbenchState(): OntologyWorkbenchState {
     sources: [],
     selectedSourceIds: [],
     modelingSessionRef: null,
+    precheckSessionRef: null,
     modelingStatus: "idle",
     activePhase: null,
     phaseRuns: ONTOLOGY_PHASE_ORDER.map((id) => ({ id, label: ONTOLOGY_PHASE_LABELS[id], status: "pending" })),
     messages: [],
+    precheckResult: null,
+    selectedModelingDirectionIds: [],
+    interview: createEmptyOntologyInterviewState(),
     ontologyModel: null,
     exportSummary: null,
     validationResult: null,
@@ -137,6 +204,15 @@ export function createEmptyOntologyWorkbenchState(): OntologyWorkbenchState {
     exportPreview: null,
     lastError: null,
     revision: 0,
+  };
+}
+
+export function createEmptyOntologyInterviewState(): OntologyInterviewState {
+  return {
+    questions: [],
+    answers: [],
+    currentQuestionId: null,
+    completed: false,
   };
 }
 

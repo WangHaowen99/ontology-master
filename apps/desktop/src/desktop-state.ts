@@ -194,7 +194,7 @@ export function createEmptyDesktopAppState(): DesktopAppState {
     worktreesByWorkspace: {},
     selectedWorkspaceId: "",
     selectedSessionId: "",
-    activeView: "threads",
+    activeView: "data-import",
     composerDraft: "",
     composerDraftSyncSource: "state",
     composerDraftSyncNonce: 0,

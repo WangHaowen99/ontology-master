@@ -129,7 +129,7 @@ export async function startThread(store: AppStoreInternals, input: StartThreadIn
       composerDraft: "",
       clearLastError: true,
       refreshWorktrees: input.environment === "worktree",
-      activeView: "threads",
+      activeView: "data-import",
     });
 
     // Fire message in background — assistantDelta events flow through

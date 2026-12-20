@@ -1,0 +1,4 @@
+- main [ref=e4]:
+  - generic [ref=e5]: pi-gui
+  - heading "正在加载会话" [level=1] [ref=e6]
+  - paragraph [ref=e7]: 桌面端正在从主进程恢复文件夹和会话状态。

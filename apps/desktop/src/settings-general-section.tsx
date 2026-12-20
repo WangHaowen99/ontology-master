@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import type { ModelSettingsScopeMode } from "./desktop-state";
-import { SettingsGroup, SettingsInfoRow, SettingsRow } from "./settings-utils";
+import { SettingsGroup, SettingsInfoRow, SettingsRow, settingsPill } from "./settings-utils";
 
 interface SettingsGeneralSectionProps {
   readonly runtime?: RuntimeSnapshot;
@@ -42,9 +42,9 @@ export function SettingsGeneralSection({
         />
         <SettingsInfoRow label="已发现技能" value={String(runtime?.skills.length ?? 0)} />
         <SettingsRow title="模型设置范围" description="选择默认模型设置是全局生效，还是按仓库分别生效。">
-          <div className="settings-pill-row">
+          <div className="flex flex-wrap gap-2">
             <button
-              className={`settings-pill${modelSettingsScopeMode === "app-global" ? " settings-pill--active" : ""}`}
+              className={settingsPill(modelSettingsScopeMode === "app-global")}
               type="button"
               aria-pressed={modelSettingsScopeMode === "app-global"}
               onClick={() => onSetModelSettingsScopeMode("app-global")}
@@ -52,7 +52,7 @@ export function SettingsGeneralSection({
               应用全局
             </button>
             <button
-              className={`settings-pill${modelSettingsScopeMode === "per-repo" ? " settings-pill--active" : ""}`}
+              className={settingsPill(modelSettingsScopeMode === "per-repo")}
               type="button"
               aria-pressed={modelSettingsScopeMode === "per-repo"}
               onClick={() => onSetModelSettingsScopeMode("per-repo")}
@@ -72,7 +72,7 @@ export function SettingsGeneralSection({
         <SettingsRow title="集成终端 Shell" description="留空时使用系统默认登录 Shell。">
           <input
             aria-label="集成终端 Shell"
-            className="settings-text-input"
+            className="w-full min-w-0 max-w-[420px] min-h-[40px] rounded-xl border border-[#d9e0ec] bg-white px-3 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
             placeholder="/bin/zsh"
             spellCheck={false}
             type="text"
@@ -89,7 +89,7 @@ export function SettingsGeneralSection({
       </SettingsGroup>
 
       <SettingsGroup title="快捷键">
-        <SettingsInfoRow label="新建会话" value="Cmd+Shift+O" />
+        <SettingsInfoRow label="打开项目流程" value="Cmd+Shift+O" />
         <SettingsInfoRow label="打开设置" value="Cmd+," />
         <SettingsInfoRow label="切换终端" value="Cmd+J" />
         <SettingsInfoRow label="新建终端标签" value="Cmd+T" />

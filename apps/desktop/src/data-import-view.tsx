@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 export type DataSourceKind =
   | "csv"
@@ -160,19 +161,19 @@ export function DataImportView(props: DataImportViewProps) {
     : dbForm.host.trim().length > 0 && dbForm.port.trim().length > 0 && dbForm.database.trim().length > 0;
 
   return (
-    <section className="canvas">
-      <div className="conversation data-import-view">
-        <header className="view-header">
+    <section className="data-import-view overflow-auto px-7 pt-5 pb-0">
+      <div className={cn("conversation mx-auto w-full max-w-[1120px] pb-6 flex flex-col gap-4 p-6 overflow-y-auto")}>
+        <header className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--line)]">
           <div>
-            <div className="chat-header__eyebrow">数据导入</div>
-            <h1 className="view-header__title">导入数据源</h1>
-            <p className="view-header__body">
-              接入结构化、半结构化和非结构化数据，作为 pi agent 本体建模的上下文。
+            <div className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--muted-soft)]">数据导入</div>
+            <h1 className="text-[22px] font-bold text-[var(--text-strong)] mt-1">导入数据源</h1>
+            <p className="text-sm text-[var(--muted)] mt-1">
+              接入结构化、半结构化和非结构化数据，作为 AI建模师本体建模的上下文。
             </p>
           </div>
-          <div className="view-header__actions">
+          <div className="flex gap-2 shrink-0">
             <button
-              className="button button--primary"
+              className="data-import-send-to-modeler button button--primary"
               type="button"
               disabled={sendableSourceIds.length === 0}
               onClick={() => onSendToModeler(sendableSourceIds)}
@@ -182,17 +183,27 @@ export function DataImportView(props: DataImportViewProps) {
           </div>
         </header>
 
-        <div className="data-import-toolbar">
-          <div className="data-import-toolbar__tabs">
+        <div className="flex gap-2 items-center">
+          <div className="flex gap-1 rounded-lg bg-[var(--surface-muted)] p-[3px]">
             <button
-              className={`data-import-tab ${mode === "files" ? "data-import-tab--active" : ""}`}
+              className={cn(
+                "rounded-md border-none bg-transparent px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer",
+                mode === "files"
+                  ? "bg-[var(--surface)] text-[var(--text-strong)] shadow-sm"
+                  : "text-[var(--muted)] hover:text-[var(--text)]",
+              )}
               type="button"
               onClick={() => setMode("files")}
             >
               文件数据源
             </button>
             <button
-              className={`data-import-tab ${mode === "database" ? "data-import-tab--active" : ""}`}
+              className={cn(
+                "rounded-md border-none bg-transparent px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer",
+                mode === "database"
+                  ? "bg-[var(--surface)] text-[var(--text-strong)] shadow-sm"
+                  : "text-[var(--muted)] hover:text-[var(--text)]",
+              )}
               type="button"
               onClick={() => setMode("database")}
             >
@@ -203,13 +214,16 @@ export function DataImportView(props: DataImportViewProps) {
 
         {mode === "files" ? (
           <div
-            className={`data-import-dropzone ${isDragOver ? "data-import-dropzone--active" : ""}`}
+            className={cn(
+              "data-import-dropzone rounded-xl border-2 border-dashed border-[var(--line-strong)] bg-[var(--surface-muted)] p-10 px-6 text-center transition-colors",
+              isDragOver && "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_5%,var(--surface-muted))]",
+            )}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
           >
-            <div className="data-import-dropzone__content">
-              <div className="data-import-dropzone__icon">
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="text-[var(--muted-icon)] mb-1">
                 <svg viewBox="0 0 24 24" width="48" height="48" fill="none">
                   <path
                     d="M12 16V4m0 0L8 8m4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
@@ -220,8 +234,8 @@ export function DataImportView(props: DataImportViewProps) {
                   />
                 </svg>
               </div>
-              <h2>拖入文件</h2>
-              <p>CSV, Excel, JSON, XML, YAML, PDF, DOCX, Markdown</p>
+              <h2 className="text-base font-semibold text-[var(--text-strong)] m-0">拖入文件</h2>
+              <p className="text-[13px] text-[var(--muted)] m-0">CSV, Excel, JSON, XML, YAML, PDF, DOCX, Markdown</p>
               <button
                 className="button button--secondary"
                 type="button"
@@ -245,11 +259,12 @@ export function DataImportView(props: DataImportViewProps) {
             </div>
           </div>
         ) : (
-          <div className="data-import-db-form">
-            <div className="db-form__row">
-              <label className="db-form__field">
-                <span>数据库类型</span>
+          <div className="flex flex-col gap-3 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] p-5">
+            <div className="flex flex-col gap-3">
+              <label className="grid gap-1">
+                <span className="text-xs font-medium text-[var(--muted-strong)]">数据库类型</span>
                 <select
+                  className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                   value={dbForm.kind}
                   onChange={(e) => {
                     const kind = e.target.value as DatabaseConnectionForm["kind"];
@@ -267,9 +282,10 @@ export function DataImportView(props: DataImportViewProps) {
               </label>
             </div>
             {dbForm.kind === "sqlite" ? (
-              <label className="db-form__field">
-                <span>数据库文件路径</span>
+              <label className="grid gap-1">
+                <span className="text-xs font-medium text-[var(--muted-strong)]">数据库文件路径</span>
                 <input
+                  className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                   type="text"
                   placeholder="/path/to/database.sqlite"
                   value={dbForm.filePath}
@@ -278,44 +294,49 @@ export function DataImportView(props: DataImportViewProps) {
               </label>
             ) : (
               <>
-                <div className="db-form__row db-form__row--two-col">
-                  <label className="db-form__field">
-                    <span>主机</span>
+                <div className="flex flex-row gap-3">
+                  <label className="grid flex-1 gap-1">
+                    <span className="text-xs font-medium text-[var(--muted-strong)]">主机</span>
                     <input
+                      className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                       type="text"
                       value={dbForm.host}
                       onChange={(e) => setDbForm((prev) => ({ ...prev, host: e.target.value }))}
                     />
                   </label>
-                  <label className="db-form__field">
-                    <span>端口</span>
+                  <label className="grid flex-1 gap-1">
+                    <span className="text-xs font-medium text-[var(--muted-strong)]">端口</span>
                     <input
+                      className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                       type="text"
                       value={dbForm.port}
                       onChange={(e) => setDbForm((prev) => ({ ...prev, port: e.target.value }))}
                     />
                   </label>
                 </div>
-                <label className="db-form__field">
-                  <span>数据库名</span>
+                <label className="grid gap-1">
+                  <span className="text-xs font-medium text-[var(--muted-strong)]">数据库名</span>
                   <input
+                    className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                     type="text"
                     value={dbForm.database}
                     onChange={(e) => setDbForm((prev) => ({ ...prev, database: e.target.value }))}
                   />
                 </label>
-                <div className="db-form__row db-form__row--two-col">
-                  <label className="db-form__field">
-                    <span>用户名</span>
+                <div className="flex flex-row gap-3">
+                  <label className="grid flex-1 gap-1">
+                    <span className="text-xs font-medium text-[var(--muted-strong)]">用户名</span>
                     <input
+                      className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                       type="text"
                       value={dbForm.username}
                       onChange={(e) => setDbForm((prev) => ({ ...prev, username: e.target.value }))}
                     />
                   </label>
-                  <label className="db-form__field">
-                    <span>密码</span>
+                  <label className="grid flex-1 gap-1">
+                    <span className="text-xs font-medium text-[var(--muted-strong)]">密码</span>
                     <input
+                      className="min-h-[34px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
                       type="password"
                       value={dbForm.password}
                       onChange={(e) => setDbForm((prev) => ({ ...prev, password: e.target.value }))}
@@ -324,7 +345,7 @@ export function DataImportView(props: DataImportViewProps) {
                 </div>
               </>
             )}
-            <div className="db-form__actions">
+            <div className="flex justify-end gap-2 mt-1">
               <button
                 className="button button--primary"
                 type="button"
@@ -340,45 +361,56 @@ export function DataImportView(props: DataImportViewProps) {
           </div>
         )}
 
-        <div className="data-import-sources">
-          <h3 className="data-import-sources__title">
+        <div className="mt-2">
+          <h3 className="text-[13px] font-semibold text-[var(--muted-strong)] mb-2.5">
             已导入数据源（{visibleSources.length}）
           </h3>
           {visibleSources.length === 0 ? (
-            <div className="empty-state">
+            <div className="py-10 text-center text-sm text-[var(--muted)]">
               <p>{mode === "files" ? "暂无文件数据源。" : "暂无数据库连接。"}</p>
             </div>
           ) : (
-            <div className="data-import-source-list">
+            <div className="flex flex-col gap-1.5">
               {visibleSources.map((source) => (
                 <label
                   key={source.id}
-                  className={[
-                    "data-import-source",
-                    selectedIds.has(source.id) ? "data-import-source--selected" : "",
-                    source.status !== "ready" ? "data-import-source--disabled" : "",
-                  ].filter(Boolean).join(" ")}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 transition-colors hover:border-[var(--line-strong)]",
+                    selectedIds.has(source.id) && "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_4%,var(--surface))]",
+                    source.status !== "ready" && "cursor-default opacity-[0.72]",
+                    source.status === "ready" && "cursor-pointer",
+                  )}
                 >
                   <input
                     type="checkbox"
+                    className="h-4 w-4 shrink-0"
                     checked={selectedIds.has(source.id)}
                     disabled={source.status !== "ready"}
                     onChange={() => toggleSelected(source)}
                   />
-                  <div className="data-import-source__info">
-                    <div className="data-import-source__name">{source.name}</div>
-                    <div className="data-import-source__meta">
-                      <span className="data-import-source__kind">{SOURCE_KIND_LABELS[source.kind]}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="data-import-source__name truncate text-[13px] font-medium text-[var(--text-strong)]">{source.name}</div>
+                    <div className="flex gap-2.5 text-xs text-[var(--muted)] mt-0.5">
+                      <span className="rounded bg-[var(--surface-muted)] px-1.5 py-px text-[11px] font-medium">{SOURCE_KIND_LABELS[source.kind]}</span>
                       <span>{formatBytes(source.sizeBytes)}</span>
                       {source.tableCount > 0 ? <span>{source.tableCount} 张表</span> : null}
                       {source.entityCount > 0 ? <span>{source.entityCount} 个实体</span> : null}
                       {source.textSegmentCount > 0 ? <span>{source.textSegmentCount} 个文本段</span> : null}
                     </div>
                   </div>
-                  <div className="data-import-source__status">
-                    <span className={`source-status source-status--${source.status}`}>{SOURCE_STATUS_LABELS[source.status]}</span>
+                  <div className="flex flex-col items-end gap-0.5">
+                    <span
+                      className={cn(
+                        "inline-flex min-h-5 items-center rounded-full bg-[var(--surface-muted)] px-[7px] py-0.5 text-[11px] font-semibold",
+                        source.status === "ready" && "text-[#0f9f6e] bg-[color-mix(in_srgb,#10b981_12%,var(--surface-muted))]",
+                        source.status === "processing" && "text-[#b7791f] bg-[color-mix(in_srgb,#f59e0b_14%,var(--surface-muted))]",
+                        source.status === "failed" && "text-[var(--error)] bg-[color-mix(in_srgb,var(--error)_10%,var(--surface-muted))]",
+                      )}
+                    >
+                      {SOURCE_STATUS_LABELS[source.status]}
+                    </span>
                     {source.status === "failed" && source.errorMessage ? (
-                      <span className="source-status__error">{source.errorMessage}</span>
+                      <span className="max-w-[200px] truncate text-[11px] text-[var(--error)]">{source.errorMessage}</span>
                     ) : null}
                   </div>
                   <button

@@ -49,7 +49,7 @@ export function SettingsModelsSection({
       ? enabledAvailableModels.some((m) => m.providerId === defaultProvider && m.modelId === defaultModelId)
       : false;
 
-  const filteredModels = filterModels(models, modelQuery);
+  const filteredModels = filterModels(availableModels, modelQuery);
   const filteredScopedModels = filterModels(availableModels, scopedQuery);
 
   const togglePattern = (pattern: string, checked: boolean) => {
@@ -63,9 +63,9 @@ export function SettingsModelsSection({
   return (
     <>
       <SettingsGroup>
-        <SettingsRow title="默认模型" description="选择新会话默认使用的模型。">
+        <SettingsRow title="默认模型" description="选择项目流程默认使用的模型。">
           <select
-            className="settings-select"
+            className="w-full min-w-0 max-w-[420px] min-h-[40px] rounded-xl border border-[#d9e0ec] bg-white px-3 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
             value={
               defaultProvider && defaultModelId && defaultIsEnabled
                 ? `${defaultProvider}:${defaultModelId}`
@@ -87,8 +87,8 @@ export function SettingsModelsSection({
             ))}
           </select>
         </SettingsRow>
-        <SettingsRow title="推理强度" description="设置新会话默认推理强度。">
-          <div className="settings-pill-row">
+        <SettingsRow title="推理强度" description="设置项目流程默认推理强度。">
+          <div className="flex flex-wrap gap-2">
             {THINKING_LEVELS.map((level) => (
               <button
                 className={settingsPill(runtime?.settings.defaultThinkingLevel === level)}
@@ -104,9 +104,9 @@ export function SettingsModelsSection({
       </SettingsGroup>
 
       <SettingsGroup title="启用的模型" description="选择哪些模型出现在应用内模型选择器中。">
-        <div className="settings-row">
+        <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
           {enabledAvailablePatterns.length > 0 ? (
-            <div className="settings-pill-row">
+            <div className="flex flex-wrap gap-2">
               {enabledAvailablePatterns.map((pattern) => (
                 <span className={settingsPill(true)} key={pattern}>
                   {pattern}
@@ -114,7 +114,7 @@ export function SettingsModelsSection({
               ))}
             </div>
           ) : (
-            <span className="settings-hint">
+            <span className="text-[13px] italic text-[var(--muted-soft)]">
               {availableModels.length === 0
                 ? "还没有可用的已连接模型。"
                 : "当前没有启用可用模型。"}
@@ -122,37 +122,40 @@ export function SettingsModelsSection({
           )}
         </div>
         {allImplicitlyEnabled && availableModels.length > 0 ? (
-          <div className="settings-row">
-            <span className="settings-hint">默认启用全部可用模型。</span>
+          <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
+            <span className="text-[13px] italic text-[var(--muted-soft)]">默认启用全部可用模型。</span>
           </div>
         ) : null}
         {!defaultIsEnabled && defaultProvider && defaultModelId ? (
-          <div className="settings-row">
-            <span className="settings-warning">
+          <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
+            <span className="text-[13px] text-[var(--warning,#d97706)]">
               当前默认模型（{defaultProvider}:{defaultModelId}）未启用，请在上方选择新的默认模型。
             </span>
           </div>
         ) : null}
-        <details className="settings-disclosure">
-          <summary className="settings-disclosure__summary">
+        <details className="border-t border-[#edf0f6] pt-3 dark:border-[var(--line)] [&_.settings-group_&]:border-t-0 [&_.settings-group_&]:px-[18px] [&_.settings-group_&]:py-3.5">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-[13px] font-semibold list-none text-[var(--text-strong)] [&::-webkit-details-marker]:hidden">
             <span>编辑启用模型</span>
             <span>{filteredScopedModels.length}</span>
           </summary>
-          <div className="settings-disclosure__body">
+          <div className="mt-3 grid gap-3">
             <input
               aria-label="搜索启用模型"
-              className="settings-search"
+              className="w-full min-w-0 max-w-[420px] min-h-[40px] rounded-xl border border-[#d9e0ec] bg-white px-3 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
               placeholder="搜索启用模型"
               value={scopedQuery}
               onChange={(event) => setScopedQuery(event.target.value)}
             />
-            <div className="settings-list">
+            <div className="grid gap-2.5">
               {filteredScopedModels.map((model) => {
                 const pattern = `${model.providerId}/${model.modelId}`;
                 const enabled = activeScopedSet.has(pattern);
                 const isLast = enabled && activeScopedPatterns.length <= 1;
                 return (
-                  <label className="settings-toggle settings-toggle--row" key={pattern}>
+                  <label
+                    className="flex items-center gap-2.5 rounded-xl border border-[#e1e6ef] bg-[#f9fafc] px-3 py-[11px] text-sm text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
+                    key={pattern}
+                  >
                     <input
                       checked={enabled}
                       disabled={isLast}
@@ -162,7 +165,7 @@ export function SettingsModelsSection({
                     />
                     <span>
                       <strong>{model.providerName}</strong> · {model.label}
-                      <span className="settings-list__meta"> · {pattern}</span>
+                      <span className="text-xs text-[var(--muted-soft)]"> · {pattern}</span>
                     </span>
                   </label>
                 );
@@ -172,39 +175,39 @@ export function SettingsModelsSection({
         </details>
       </SettingsGroup>
 
-      <SettingsGroup title="全部模型" description="浏览完整模型目录。需要使用的模型请先在上方启用。">
-        <details className="settings-disclosure">
-          <summary className="settings-disclosure__summary">
-            <span>浏览完整模型列表</span>
+      <SettingsGroup title="已连接模型" description="浏览当前已连接服务商返回的模型。需要使用的模型请先在上方启用。">
+        <details className="border-t border-[#edf0f6] pt-3 dark:border-[var(--line)] [&_.settings-group_&]:border-t-0 [&_.settings-group_&]:px-[18px] [&_.settings-group_&]:py-3.5">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-[13px] font-semibold list-none text-[var(--text-strong)] [&::-webkit-details-marker]:hidden">
+            <span>浏览已连接模型列表</span>
             <span>{filteredModels.length}</span>
           </summary>
-          <div className="settings-disclosure__body">
+          <div className="mt-3 grid gap-3">
             <input
               aria-label="搜索模型"
-              className="settings-search"
+              className="w-full min-w-0 max-w-[420px] min-h-[40px] rounded-xl border border-[#d9e0ec] bg-white px-3 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
               placeholder="搜索模型"
               value={modelQuery}
               onChange={(event) => setModelQuery(event.target.value)}
             />
-            <div className="settings-list">
+            <div className="grid gap-2.5">
               {filteredModels.map((model) => {
                 const pattern = `${model.providerId}/${model.modelId}`;
                 const enabled = activeScopedSet.has(pattern);
                 const isLast = enabled && activeScopedPatterns.length <= 1;
                 return (
                   <div
-                    className="settings-option"
+                    className="grid gap-1 rounded-xl border border-[#e1e6ef] bg-[#f9fafc] px-3 py-[11px] text-left dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
                     key={`${model.providerId}:${model.modelId}`}
                   >
-                    <span className="settings-option__title">{model.providerName} · {model.label}</span>
-                    <span className="settings-option__meta">
+                    <span className="text-sm font-semibold text-[var(--text-strong)]">{model.providerName} · {model.label}</span>
+                    <span className="text-xs text-[var(--muted-soft)]">
                       {model.providerId}:{model.modelId}
                       {model.reasoning ? " · 支持推理" : ""}
                       {model.supportsImages ? " · 支持图片" : ""}
                       {!model.available ? " · 未登录" : ""}
                     </span>
                     {model.available ? (
-                      <label className="settings-toggle settings-toggle--inline">
+                      <label className="ml-auto inline-flex cursor-pointer items-center">
                         <input
                           checked={enabled}
                           disabled={isLast}

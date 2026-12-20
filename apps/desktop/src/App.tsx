@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type Dispatch, type DragEvent, type KeyboardEvent, type SetStateAction } from "react";
 import type { SessionTreeSnapshot } from "@pi-gui/session-driver/types";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
+import { cn } from "@/lib/utils";
 import {
   getSelectedSession,
   getSelectedWorkspace,
   type AppView,
-  type ComposerAttachment,
   type ComposerImageAttachment,
   type DesktopAppState,
-  type NewThreadEnvironment,
   type SelectedTranscriptRecord,
-  type StartThreadInput,
   type WorktreeRecord,
   type WorkspaceRecord,
 } from "./desktop-state";
@@ -27,18 +25,13 @@ import {
   type PiDesktopCommand,
 } from "./ipc";
 import { deriveModelOnboardingState } from "./model-onboarding";
-import { SkillsView } from "./skills-view";
-import { ExtensionsView } from "./extensions-view";
 import { SettingsView, type SettingsSection } from "./settings-view";
 import { DataImportView } from "./data-import-view";
 import { OntologyModelerView } from "./ontology-modeler-view";
 import { OwlExportView } from "./owl-export-view";
 import { useOntologyState } from "./hooks/use-ontology-state";
-import { SecondarySurface } from "./secondary-surface";
-import { NewThreadView } from "./new-thread-view";
 import { buildThreadGroups } from "./thread-groups";
 import { Sidebar } from "./sidebar";
-import { SidebarToggleButton } from "./sidebar-toggle-button";
 import { Topbar } from "./topbar";
 import { TerminalPanel } from "./terminal-panel";
 import { ConversationTimeline, VIRTUALIZATION_THRESHOLD } from "./conversation-timeline";
@@ -112,10 +105,6 @@ function isEventInsideTerminal(event: globalThis.KeyboardEvent): boolean {
   return target instanceof Element && Boolean(target.closest("[data-pi-terminal]"));
 }
 
-function canTogglePrimarySidebar(view: AppView | undefined): boolean {
-  return view === "threads" || view === "new-thread";
-}
-
 function useRunningLabel(startedAt: string | undefined) {
   const [label, setLabel] = useState(() => formatRunningLabel(startedAt));
 
@@ -159,17 +148,6 @@ export default function App() {
   const [composerDraft, setComposerDraft] = useState("");
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [settingsWorkspaceId, setSettingsWorkspaceId] = useState("");
-  const [skillsWorkspaceId, setSkillsWorkspaceId] = useState("");
-  const [extensionsWorkspaceId, setExtensionsWorkspaceId] = useState("");
-  const [pendingNewThreadWorkspaceId, setPendingNewThreadWorkspaceId] = useState("");
-  const [newThreadRootWorkspaceId, setNewThreadRootWorkspaceId] = useState("");
-  const [newThreadEnvironment, setNewThreadEnvironment] = useState<NewThreadEnvironment>("local");
-  const [newThreadPrompt, setNewThreadPrompt] = useState("");
-  const [newThreadAttachments, setNewThreadAttachments] = useState<readonly ComposerAttachment[]>([]);
-  const [newThreadProvider, setNewThreadProvider] = useState<string | undefined>();
-  const [newThreadModelId, setNewThreadModelId] = useState<string | undefined>();
-  const [newThreadThinkingLevel, setNewThreadThinkingLevel] = useState<string | undefined>();
-  const [newThreadComposerError, setNewThreadComposerError] = useState<string | undefined>();
   const [themeMode, setThemeMode] = useState<"system" | "light" | "dark">("system");
   const [notificationPermissionStatus, setNotificationPermissionStatus] =
     useState<DesktopNotificationPermissionStatus>("unknown");
@@ -187,7 +165,6 @@ export default function App() {
     submitting: false,
   });
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
-  const newThreadComposerRef = useRef<HTMLTextAreaElement | null>(null);
   const timelinePaneRef = useRef<HTMLDivElement | null>(null);
   const lastTranscriptMarkerRef = useRef("");
   const pinnedToBottomRef = useRef(true);
@@ -211,21 +188,6 @@ export default function App() {
   const [disableTimelineVirtualization, setDisableTimelineVirtualization] = useState(true);
   const threadSearch = useThreadSearch(timelinePaneRef);
   const api = window.piApp;
-  const sidebarToggleStateRef = useRef<{
-    readonly api: typeof window.piApp;
-    readonly activeView: AppView | undefined;
-    readonly sidebarCollapsed: boolean;
-  }>({
-    api,
-    activeView: undefined,
-    sidebarCollapsed: false,
-  });
-  sidebarToggleStateRef.current = {
-    api,
-    activeView: snapshot?.activeView,
-    sidebarCollapsed: snapshot?.sidebarCollapsed ?? false,
-  };
-
   useEffect(() => {
     const piApi = window.piApp;
     if (!piApi) return;
@@ -330,25 +292,8 @@ export default function App() {
   const settingsWorkspace = settingsWorkspaceId
     ? rootWorkspaceOptions.find((workspace) => workspace.id === settingsWorkspaceId)
     : undefined;
-  const skillsWorkspace = skillsWorkspaceId
-    ? rootWorkspaceOptions.find((workspace) => workspace.id === skillsWorkspaceId)
-    : undefined;
-  const extensionsWorkspace = extensionsWorkspaceId
-    ? rootWorkspaceOptions.find((workspace) => workspace.id === extensionsWorkspaceId)
-    : undefined;
   const settingsRuntime = settingsWorkspace ? snapshot?.runtimeByWorkspace[settingsWorkspace.id] : undefined;
   const settingsModelRuntime = snapshot ? getEffectiveModelRuntime(snapshot, settingsWorkspace) : undefined;
-  const skillsRuntime = skillsWorkspace ? snapshot?.runtimeByWorkspace[skillsWorkspace.id] : undefined;
-  const extensionsRuntime = extensionsWorkspace ? snapshot?.runtimeByWorkspace[extensionsWorkspace.id] : undefined;
-  const extensionsCommandCompatibility = extensionsWorkspace
-    ? snapshot?.extensionCommandCompatibilityByWorkspace[extensionsWorkspace.id] ?? []
-    : [];
-  const newThreadWorkspace =
-    rootWorkspaceOptions.find((entry) => entry.id === newThreadRootWorkspaceId) ?? rootWorkspaceOptions[0];
-  const newThreadRuntime = snapshot ? getEffectiveModelRuntime(snapshot, newThreadWorkspace) : undefined;
-  const newThreadDefaultEnabled = buildModelOptions(newThreadRuntime).some(
-    (m) => m.providerId === newThreadRuntime?.settings.defaultProvider && m.modelId === newThreadRuntime?.settings.defaultModelId,
-  );
   const selectedDefaultEnabled = buildModelOptions(selectedModelRuntime).some(
     (m) => m.providerId === selectedModelRuntime?.settings.defaultProvider && m.modelId === selectedModelRuntime?.settings.defaultModelId,
   );
@@ -360,16 +305,9 @@ export default function App() {
     (selectedDefaultEnabled ? selectedModelRuntime?.settings.defaultModelId : undefined);
   const resolvedSessionThinkingLevel =
     selectedSession?.config?.thinkingLevel ?? selectedModelRuntime?.settings.defaultThinkingLevel;
-  const resolvedNewThreadProvider = newThreadProvider ?? (newThreadDefaultEnabled ? newThreadRuntime?.settings.defaultProvider : undefined);
-  const resolvedNewThreadModelId = newThreadModelId ?? (newThreadDefaultEnabled ? newThreadRuntime?.settings.defaultModelId : undefined);
-  const resolvedNewThreadThinkingLevel = newThreadThinkingLevel ?? newThreadRuntime?.settings.defaultThinkingLevel;
   const selectedSessionModelOnboarding = deriveModelOnboardingState(selectedModelRuntime, {
     provider: resolvedSessionProvider,
     modelId: resolvedSessionModelId,
-  });
-  const newThreadModelOnboarding = deriveModelOnboardingState(newThreadRuntime, {
-    provider: resolvedNewThreadProvider,
-    modelId: resolvedNewThreadModelId,
   });
   const [attachmentsClearedOnSubmit, setAttachmentsClearedOnSubmit] = useState(false);
   const composerAttachments = attachmentsClearedOnSubmit ? [] : (snapshot?.composerAttachments ?? []);
@@ -436,20 +374,11 @@ export default function App() {
     }
     setOpenTerminalSessionKeys((current) => new Set(current).add(selectedSessionKey));
   }, [openTerminalSessionKeys, selectedSessionKey]);
-  const focusNewThreadComposer = () => {
-    window.requestAnimationFrame(() => {
-      newThreadComposerRef.current?.focus();
-    });
-  };
   const resetExactBottomRestoreState = (nextSessionKey: string | null = null) => {
     exactBottomRestoreSessionKeyRef.current = nextSessionKey;
     deferredPinnedBottomAlignmentRef.current = false;
     pendingPinnedBottomBehaviorRef.current = "auto";
   };
-  const updateNewThreadPrompt = useCallback((value: SetStateAction<string>) => {
-    setNewThreadComposerError(undefined);
-    setNewThreadPrompt(value);
-  }, []);
   const scrollTimelineToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     const pane = timelinePaneRef.current;
     if (!pane) {
@@ -787,51 +716,6 @@ export default function App() {
     api,
   });
 
-  const newThreadSlashMenu = useSlashMenu({
-    composerDraft: newThreadPrompt,
-    setComposerDraft: updateNewThreadPrompt,
-    selectedRuntime: newThreadRuntime,
-    selectedModelRuntime: newThreadRuntime,
-    sessionCommands: [],
-    commandCompatibility: [],
-    selectedSessionKey: `new-thread:${newThreadWorkspace?.id ?? ""}`,
-    selectedSession: undefined,
-    selectedWorkspace: newThreadWorkspace,
-    isRunning: false,
-    api,
-    setSnapshot,
-    focusComposer: focusNewThreadComposer,
-    openSettings,
-    updateSnapshot,
-    allowTreeCommand: false,
-    immediateCommandMode: "prefill",
-    onSelectModelOption: (provider, modelId) => {
-      setNewThreadProvider(provider);
-      setNewThreadModelId(modelId);
-    },
-    onSelectThinkingOption: setNewThreadThinkingLevel,
-    onSelectLoginProvider: (providerId) => {
-      if (!api || !newThreadWorkspace) {
-        return;
-      }
-      void updateSnapshot(api, setSnapshot, () => api.loginProvider(newThreadWorkspace.id, providerId));
-    },
-    onSelectLogoutProvider: (providerId) => {
-      if (!api || !newThreadWorkspace) {
-        return;
-      }
-      void updateSnapshot(api, setSnapshot, () => api.logoutProvider(newThreadWorkspace.id, providerId));
-    },
-  });
-
-  const newThreadMentionMenu = useMentionMenu({
-    composerDraft: newThreadPrompt,
-    setComposerDraft: setNewThreadPrompt,
-    composerRef: newThreadComposerRef,
-    workspaceId: newThreadWorkspace?.id,
-    api,
-  });
-
   const wsMenu = useWorkspaceMenu({
     api,
     setSnapshot,
@@ -895,72 +779,13 @@ export default function App() {
   useEffect(() => {
     if (rootWorkspaceOptions.length === 0) {
       setSettingsWorkspaceId("");
-      setSkillsWorkspaceId("");
-      setExtensionsWorkspaceId("");
-      setPendingNewThreadWorkspaceId("");
-      setNewThreadRootWorkspaceId("");
-      setNewThreadEnvironment("local");
-      setNewThreadAttachments([]);
       return;
     }
     setSettingsWorkspaceId((current) =>
       rootWorkspaceOptions.some((workspace) => workspace.id === current) ? current : (current || rootWorkspaceOptions[0]?.id || ""),
     );
-    setSkillsWorkspaceId((current) =>
-      rootWorkspaceOptions.some((workspace) => workspace.id === current) ? current : (current || rootWorkspaceOptions[0]?.id || ""),
-    );
-    setExtensionsWorkspaceId((current) =>
-      rootWorkspaceOptions.some((workspace) => workspace.id === current) ? current : (current || rootWorkspaceOptions[0]?.id || ""),
-    );
-    setNewThreadRootWorkspaceId((current) =>
-      rootWorkspaceOptions.some((workspace) => workspace.id === current) ? current : (current || rootWorkspaceOptions[0]?.id || ""),
-    );
   }, [rootWorkspaceOptions]);
 
-  useEffect(() => {
-    if (!snapshot || !pendingNewThreadWorkspaceId) {
-      return;
-    }
-    const nextRootWorkspaceId = resolveRepoWorkspaceId(snapshot.workspaces, pendingNewThreadWorkspaceId);
-    if (!nextRootWorkspaceId || !rootWorkspaceOptions.some((workspace) => workspace.id === nextRootWorkspaceId)) {
-      return;
-    }
-    setNewThreadRootWorkspaceId(nextRootWorkspaceId);
-    setPendingNewThreadWorkspaceId("");
-  }, [pendingNewThreadWorkspaceId, rootWorkspaceOptions, snapshot]);
-
-  const resetNewThreadSurface = (workspaceId?: string) => {
-    const nextWorkspaceId =
-      (workspaceId && (
-        rootWorkspaceOptions.find((workspace) => workspace.id === workspaceId)?.id ||
-        (snapshot ? resolveRepoWorkspaceId(snapshot.workspaces, workspaceId) : undefined)
-      )) ||
-      rootWorkspace?.id ||
-      visibleWorkspaces[0]?.id ||
-      "";
-    if (nextWorkspaceId) {
-      setNewThreadRootWorkspaceId(nextWorkspaceId);
-    }
-    setNewThreadEnvironment("local");
-    setNewThreadPrompt("");
-    setNewThreadAttachments([]);
-    setNewThreadProvider(undefined);
-    setNewThreadModelId(undefined);
-    setNewThreadThinkingLevel(undefined);
-    setNewThreadComposerError(undefined);
-  };
-
-  const primarySidebarToggleVisible = canTogglePrimarySidebar(snapshot?.activeView);
-  const handleTogglePrimarySidebar = useCallback(() => {
-    const sidebarState = sidebarToggleStateRef.current;
-    const sidebarApi = sidebarState.api;
-    if (!sidebarApi || !canTogglePrimarySidebar(sidebarState.activeView)) {
-      return false;
-    }
-    void updateSnapshot(sidebarApi, setSnapshot, () => sidebarApi.setSidebarCollapsed(!sidebarState.sidebarCollapsed));
-    return true;
-  }, []);
-  const sidebarToggleShortcutLabel = api ? getDesktopShortcutLabel(api.platform, "B") : "";
   const cycleThemeMode = () => {
     const nextMode = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system";
     handleSetThemeMode(nextMode);
@@ -972,21 +797,30 @@ export default function App() {
         openSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id);
         return true;
       } else if (command === desktopCommands.openNewThread) {
-        openNewThreadSurface(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id);
+        if (!api) {
+          return false;
+        }
+        void updateSnapshot(api, setSnapshot, () => api.setActiveView("data-import"));
         return true;
       } else if (command === desktopCommands.toggleTerminal) {
         toggleTerminal();
         return true;
       } else if (command === desktopCommands.toggleSidebar) {
-        return handleTogglePrimarySidebar();
+        return false;
       }
       return false;
     };
 
     const removeCommandListener = window.piApp?.onCommand?.(handleCommand);
     const removeWorkspacePickedListener = window.piApp?.onWorkspacePicked?.((workspaceId) => {
-      setPendingNewThreadWorkspaceId(workspaceId);
-      resetNewThreadSurface();
+      if (!api) {
+        return;
+      }
+      const nextWorkspaceId = snapshot ? resolveRepoWorkspaceId(snapshot.workspaces, workspaceId) ?? workspaceId : workspaceId;
+      void updateSnapshot(api, setSnapshot, async () => {
+        await api.selectWorkspace(nextWorkspaceId);
+        return api.setActiveView("data-import");
+      });
     });
     const removeClipboardImageListener = window.piApp?.onClipboardImagePasted?.(handlePastedClipboardImage);
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -1041,9 +875,9 @@ export default function App() {
     selectedWorkspace?.rootWorkspaceId,
     threadSearch,
     api,
+    snapshot,
     toggleDiffPanel,
     toggleTerminal,
-    handleTogglePrimarySidebar,
   ]);
 
   useLayoutEffect(() => {
@@ -1092,13 +926,6 @@ export default function App() {
   useEffect(() => {
     if (!snapshot) {
       return;
-    }
-
-    if (snapshot.activeView === "new-thread" && previousActiveViewRef.current !== "new-thread") {
-      const nextRootWorkspaceId = resolveRepoWorkspaceId(snapshot.workspaces, selectedWorkspace?.id);
-      if (nextRootWorkspaceId) {
-        setNewThreadRootWorkspaceId(nextRootWorkspaceId);
-      }
     }
 
     if (snapshot.activeView !== "threads") {
@@ -1266,29 +1093,35 @@ export default function App() {
 
   if (!api || !snapshot) {
     return (
-      <div className="shell shell--loading">
-        <main className="loading-card">
-          <div className="loading-card__eyebrow">pi-gui</div>
-          <h1>正在加载会话</h1>
-          <p>桌面端正在从主进程恢复文件夹和会话状态。</p>
+      <div className="relative grid h-full w-full grid-cols-1 place-items-center">
+        <main className="grid max-w-[420px] gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center shadow-[0_18px_48px_rgba(20,27,45,0.08)]">
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-subtle)]">pi-gui</div>
+          <h1 className="text-xl font-semibold text-[var(--text-strong)]">正在加载项目</h1>
+          <p className="text-sm text-[var(--muted)]">桌面端正在从主进程恢复项目状态。</p>
         </main>
       </div>
     );
   }
 
   const showTerminalTakeover = isTerminalVisibleForSelectedThread && isTerminalTakeoverForSelectedThread && Boolean(selectedWorkspace);
-  const mainClassName = [
-    "main",
-    showDiffPanel ? "main--with-diff" : "",
-    isTerminalVisibleForSelectedThread ? "main--with-terminal" : "",
-    showTerminalTakeover ? "main--terminal-takeover" : "",
-  ].filter(Boolean).join(" ");
+  const mainClassName = cn(
+    "min-h-0 min-w-0 overflow-hidden bg-[var(--main)] relative",
+    showDiffPanel && !showTerminalTakeover
+      ? "grid grid-cols-[1fr_400px]"
+      : "grid grid-cols-1",
+    showTerminalTakeover
+      ? "grid-rows-[auto_minmax(0,1fr)]"
+      : isTerminalVisibleForSelectedThread
+        ? "grid-rows-[auto_minmax(0,1fr)_auto_auto]"
+        : "grid-rows-[auto_1fr_auto]",
+  );
   const terminalPanel = isTerminalVisibleForSelectedThread && selectedWorkspace ? (
     <TerminalPanel
       workspace={selectedWorkspace}
       sessionId={selectedSession?.id ?? ""}
       height={terminalHeight}
       isTakeover={isTerminalTakeoverForSelectedThread}
+      className={showDiffPanel && !showTerminalTakeover ? "col-start-1" : undefined}
       onHeightChange={(nextHeight) => {
         setTerminalHeight(nextHeight);
         setTakeoverTerminalSessionKeys((current) => {
@@ -1327,44 +1160,10 @@ export default function App() {
   const setActiveView = (view: AppView) => {
     void updateSnapshot(api, setSnapshot, () => api.setActiveView(view));
   };
-
-  const openSkills = (workspaceId?: string) => {
-    const nextWorkspaceId =
-      workspaceId && rootWorkspaceOptions.some((workspace) => workspace.id === workspaceId)
-        ? workspaceId
-        : skillsWorkspace?.id || rootWorkspaceOptions[0]?.id || "";
-    if (nextWorkspaceId) {
-      setSkillsWorkspaceId(nextWorkspaceId);
-    }
-    setActiveView("skills");
-  };
-
-  const openExtensions = (workspaceId?: string) => {
-    const nextWorkspaceId =
-      workspaceId && rootWorkspaceOptions.some((workspace) => workspace.id === workspaceId)
-        ? workspaceId
-        : extensionsWorkspace?.id || rootWorkspaceOptions[0]?.id || "";
-    if (nextWorkspaceId) {
-      setExtensionsWorkspaceId(nextWorkspaceId);
-    }
-    setActiveView("extensions");
-  };
-
-  const openNewThreadSurface = (workspaceId?: string) => {
-    setPendingNewThreadWorkspaceId("");
-    resetNewThreadSurface(workspaceId);
-    setActiveView("new-thread");
-  };
-
-  const handleSelectNewThreadWorkspace = (workspaceId: string) => {
-    setPendingNewThreadWorkspaceId("");
-    setNewThreadRootWorkspaceId(workspaceId);
-    setNewThreadAttachments([]);
-    setNewThreadProvider(undefined);
-    setNewThreadModelId(undefined);
-    setNewThreadThinkingLevel(undefined);
-    setNewThreadComposerError(undefined);
-  };
+  const workflowActiveView: AppView =
+    snapshot.activeView === "settings" || snapshot.activeView === "ontology-modeler" || snapshot.activeView === "owl-export"
+      ? snapshot.activeView
+      : "data-import";
 
   const submitComposerDraft = (options: { readonly deliverAs?: "steer" | "followUp" } = {}) => {
     if (!selectedSession) {
@@ -1444,19 +1243,6 @@ export default function App() {
     void updateSnapshot(api, setSnapshot, () => api.steerQueuedComposerMessage(messageId));
   };
 
-  const handleNewThreadAddAttachments = (files: File[]) => {
-    void readComposerAttachmentsFromFiles(files).then((attachments) => {
-      if (attachments.length === 0) {
-        return;
-      }
-      setNewThreadAttachments((current) => [...current, ...attachments]);
-    });
-  };
-
-  const handleNewThreadRemoveAttachment = (attachmentId: string) => {
-    setNewThreadAttachments((current) => current.filter((attachment) => attachment.id !== attachmentId));
-  };
-
   const handleImagePaste = (event: ClipboardEvent<HTMLDivElement>, onFiles: (files: File[]) => void) => {
     const files = extractImageFilesFromClipboardData(event.clipboardData);
     if (files.length === 0) {
@@ -1481,18 +1267,10 @@ export default function App() {
     });
   };
 
-  const handleNewThreadComposerPaste = (event: ClipboardEvent<HTMLDivElement>) => {
-    handleImagePaste(event, handleNewThreadAddAttachments);
-  };
-
   const handleComposerDrop = (event: DragEvent<HTMLDivElement>) => {
     handleAttachmentDrop(event, (files) => {
       void addAttachmentsToSessionComposer(files);
     });
-  };
-
-  const handleNewThreadComposerDrop = (event: DragEvent<HTMLDivElement>) => {
-    handleAttachmentDrop(event, handleNewThreadAddAttachments);
   };
 
   async function addAttachmentsToSessionComposer(files: File[]) {
@@ -1534,9 +1312,6 @@ export default function App() {
       return;
     }
 
-    if (activeElement === newThreadComposerRef.current) {
-      setNewThreadAttachments((current) => [...current, clipboardImage]);
-    }
   }
 
   const handleSetSessionModel = (provider: string, modelId: string) => {
@@ -1610,12 +1385,16 @@ export default function App() {
     void updateSnapshot(api, setSnapshot, () => api.logoutProvider(settingsWorkspace.id, providerId));
   };
 
-  const handleSetProviderApiKey = async (providerId: string, apiKey: string): Promise<string | undefined> => {
+  const handleSetProviderApiKey = async (
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string,
+  ): Promise<string | undefined> => {
     if (!api || !settingsWorkspace) {
       return "请先选择工作区。";
     }
     const state = await updateSnapshot(api, setSnapshot, () =>
-      api.setProviderApiKey(settingsWorkspace.id, providerId, apiKey),
+      api.setProviderApiKey(settingsWorkspace.id, providerId, apiKey, baseUrl),
     );
     return state.lastError;
   };
@@ -1638,39 +1417,6 @@ export default function App() {
       api.logoutProvider(settingsWorkspace.id, providerId),
     );
     return state.lastError;
-  };
-
-  const handleToggleSkill = (filePath: string, enabled: boolean) => {
-    if (!skillsWorkspace) {
-      return;
-    }
-    void updateSnapshot(api, setSnapshot, () => api.setSkillEnabled(skillsWorkspace.id, filePath, enabled));
-  };
-
-  const handleOpenSkillFolder = (filePath: string) => {
-    if (!skillsWorkspace) {
-      return;
-    }
-    void api.openSkillInFinder(skillsWorkspace.id, filePath);
-  };
-
-  const handleToggleExtension = (filePath: string, enabled: boolean) => {
-    if (!extensionsWorkspace) {
-      return;
-    }
-    void updateSnapshot(api, setSnapshot, () => api.setExtensionEnabled(extensionsWorkspace.id, filePath, enabled));
-  };
-
-  const handleOpenExtensionFolder = (filePath: string) => {
-    if (!extensionsWorkspace) {
-      return;
-    }
-    void api.openExtensionInFinder(extensionsWorkspace.id, filePath);
-  };
-
-  const handleTrySkill = (command: string) => {
-    void updateSnapshot(api, setSnapshot, () => api.setActiveView("threads"));
-    slashMenu.fillComposerFromSlash(command);
   };
 
   const handleSetThemeMode = (mode: "system" | "light" | "dark") => {
@@ -1756,47 +1502,6 @@ export default function App() {
     void updateSnapshot(api, setSnapshot, () => api.unarchiveSession(target));
   };
 
-  const handleStartThread = () => {
-    if (!newThreadRootWorkspaceId || (!newThreadPrompt.trim() && newThreadAttachments.length === 0)) {
-      return;
-    }
-    if (newThreadModelOnboarding.requiresModelSelection) {
-      return;
-    }
-    const treeCommand = parseTreeComposerCommand(newThreadPrompt);
-    if (treeCommand?.type === "error") {
-      setNewThreadComposerError(treeCommand.message);
-      return;
-    }
-    if (treeCommand?.type === "tree") {
-      setNewThreadComposerError("/tree 只能在已有会话中使用。");
-      return;
-    }
-    const modelConfig = {
-      prompt: newThreadPrompt,
-      attachments: newThreadAttachments,
-      provider: resolvedNewThreadProvider,
-      modelId: resolvedNewThreadModelId,
-      thinkingLevel: resolvedNewThreadThinkingLevel,
-    };
-    const input: StartThreadInput = {
-      rootWorkspaceId: newThreadRootWorkspaceId,
-      environment: newThreadEnvironment,
-      ...modelConfig,
-    };
-    wsMenu.expandWorkspace(newThreadRootWorkspaceId);
-    void updateSnapshot(api, setSnapshot, () =>
-      api.startThread(input),
-    ).then(() => {
-      setNewThreadPrompt("");
-      setNewThreadAttachments([]);
-      setNewThreadProvider(undefined);
-      setNewThreadModelId(undefined);
-      setNewThreadThinkingLevel(undefined);
-      setNewThreadEnvironment("local");
-    });
-  };
-
   const handleTimelineScroll = () => {
     const pane = timelinePaneRef.current;
     if (!pane) {
@@ -1856,36 +1561,6 @@ export default function App() {
     submitComposerDraft();
   };
 
-  const handleNewThreadComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (handleClipboardImageShortcut(event, (clipboardImage) => {
-      setNewThreadAttachments((current) => [...current, clipboardImage]);
-    })) {
-      return;
-    }
-
-    if (newThreadMentionMenu.handleMentionKeyDown(event)) {
-      return;
-    }
-
-    if (newThreadSlashMenu.handleSlashKeyDown(event)) {
-      return;
-    }
-
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
-      return;
-    }
-
-    event.preventDefault();
-    if (!newThreadPrompt.trim() && newThreadAttachments.length === 0) {
-      return;
-    }
-    if (newThreadModelOnboarding.requiresModelSelection) {
-      return;
-    }
-
-    handleStartThread();
-  };
-
   const settingsNav = [
     { id: "appearance", label: "外观主题" },
     { id: "general", label: "通用" },
@@ -1894,176 +1569,28 @@ export default function App() {
     { id: "notifications", label: "通知" },
   ] as const;
 
-  if (snapshot.activeView === "settings") {
-    return (
-      <SecondarySurface
-        activeNavId={settingsSection}
-        navItems={settingsNav}
-        onBack={() => setActiveView("threads")}
-        onSelectNav={(section) => setSettingsSection(section as SettingsSection)}
-        testId="settings-surface"
-        title="设置"
-      >
-        {settingsSection === "providers" || (settingsSection === "models" && snapshot.modelSettingsScopeMode === "per-repo") ? (
-          <div className="surface-toolbar">
-            <label className="surface-toolbar__field">
-              <span>工作区</span>
-              <select
-                value={settingsWorkspace?.id ?? ""}
-                onChange={(event) => setSettingsWorkspaceId(event.target.value)}
-              >
-                {rootWorkspaceOptions.map((workspace) => (
-                  <option key={workspace.id} value={workspace.id}>
-                    {workspace.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        ) : null}
-        <SettingsView
-          workspace={settingsWorkspace}
-          runtime={settingsSection === "models" ? settingsModelRuntime : settingsRuntime}
-          section={settingsSection}
-          notificationPreferences={snapshot.notificationPreferences}
-          notificationPermissionStatus={notificationPermissionStatus}
-          notificationPermissionPending={notificationPermissionPending}
-          modelSettingsScopeMode={snapshot.modelSettingsScopeMode}
-          integratedTerminalShell={snapshot.integratedTerminalShell}
-          themeMode={themeMode}
-          onLoginProvider={handleLoginProvider}
-          onLogoutProvider={handleLogoutProvider}
-          onSetProviderApiKey={handleSetProviderApiKey}
-          onSetProviderBaseUrl={handleSetProviderBaseUrl}
-          onRemoveProviderApiKey={handleRemoveProviderApiKey}
-          onSetModelSettingsScopeMode={handleSetModelSettingsScopeMode}
-          onSetDefaultModel={handleSetDefaultModel}
-          onSetNotificationPreferences={handleSetNotificationPreferences}
-          onSetIntegratedTerminalShell={handleSetIntegratedTerminalShell}
-          onRequestNotificationPermission={handleRequestNotificationPermission}
-          onOpenSystemNotificationSettings={handleOpenSystemNotificationSettings}
-          onSetScopedModelPatterns={handleSetScopedModelPatterns}
-          onSetThemeMode={handleSetThemeMode}
-          onSetThinkingLevel={handleSetThinkingLevel}
-          onToggleSkillCommands={handleToggleSkillCommands}
-        />
-      </SecondarySurface>
-    );
-  }
-
-  if (snapshot.activeView === "skills") {
-    return (
-      <SecondarySurface onBack={() => setActiveView("threads")} testId="skills-surface" title="技能">
-        <div className="surface-toolbar">
-          <label className="surface-toolbar__field">
-            <span>工作区</span>
-            <select
-              value={skillsWorkspace?.id ?? ""}
-              onChange={(event) => setSkillsWorkspaceId(event.target.value)}
-            >
-              {rootWorkspaceOptions.map((workspace) => (
-                <option key={workspace.id} value={workspace.id}>
-                  {workspace.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <SkillsView
-          workspace={skillsWorkspace}
-          runtime={skillsRuntime}
-          onOpenSkillFolder={handleOpenSkillFolder}
-          onRefresh={() => {
-            if (!skillsWorkspace) {
-              return;
-            }
-            void updateSnapshot(api, setSnapshot, () => api.refreshRuntime(skillsWorkspace.id));
-          }}
-          onToggleSkill={handleToggleSkill}
-          onTrySkill={(skill) =>
-            handleTrySkill(
-              skill.filePath
-                ? `${skill.slashCommand} `
-                : "为此工作区创建一个新技能，并说明要添加哪些文件。",
-            )
-          }
-        />
-      </SecondarySurface>
-    );
-  }
-
-  if (snapshot.activeView === "extensions") {
-    return (
-      <SecondarySurface onBack={() => setActiveView("threads")} testId="extensions-surface" title="扩展">
-        <div className="surface-toolbar">
-          <label className="surface-toolbar__field">
-            <span>工作区</span>
-            <select
-              value={extensionsWorkspace?.id ?? ""}
-              onChange={(event) => setExtensionsWorkspaceId(event.target.value)}
-            >
-              {rootWorkspaceOptions.map((workspace) => (
-                <option key={workspace.id} value={workspace.id}>
-                  {workspace.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <ExtensionsView
-          workspace={extensionsWorkspace}
-          runtime={extensionsRuntime}
-          commandCompatibility={extensionsCommandCompatibility}
-          onOpenExtensionFolder={handleOpenExtensionFolder}
-          onRefresh={() => {
-            if (!extensionsWorkspace) {
-              return;
-            }
-            void updateSnapshot(api, setSnapshot, () => api.refreshRuntime(extensionsWorkspace.id));
-          }}
-          onToggleExtension={handleToggleExtension}
-        />
-      </SecondarySurface>
-    );
-  }
-
-  const shellClassName = `shell${snapshot.sidebarCollapsed ? " shell--sidebar-collapsed" : ""}`;
+  const shellClassName = "relative grid h-full w-full gap-0 p-0 grid-cols-[292px_minmax(0,1fr)] max-[1180px]:grid-cols-[272px_minmax(0,1fr)] max-[980px]:grid-cols-1";
 
   return (
     <div className={shellClassName}>
-      {primarySidebarToggleVisible ? (
-        <SidebarToggleButton
-          collapsed={snapshot.sidebarCollapsed}
-          shortcutLabel={sidebarToggleShortcutLabel}
-          onToggle={handleTogglePrimarySidebar}
-        />
-      ) : null}
-      {!snapshot.sidebarCollapsed ? (
-        <Sidebar
-          activeView={snapshot.activeView}
-          selectedWorkspace={selectedWorkspace}
-          selectedSession={selectedSession}
-          visibleWorkspaces={visibleWorkspaces}
-          threadGroups={threadGroups}
-          linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-          wsMenu={wsMenu}
-          api={api}
-          setSnapshot={setSnapshot}
-          updateSnapshot={updateSnapshot}
-          onNewThread={() => openNewThreadSurface(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
-          onSetActiveView={setActiveView}
-          onOpenSkills={openSkills}
-          onOpenExtensions={openExtensions}
-          onOpenSettings={openSettings}
-          onArchiveSession={handleArchiveSession}
-          onSelectSession={handleSelectSession}
-          onUnarchiveSession={handleUnarchiveSession}
-        />
-      ) : null}
+      <Sidebar
+        activeView={workflowActiveView}
+        selectedWorkspace={selectedWorkspace}
+        visibleWorkspaces={visibleWorkspaces}
+        threadGroups={threadGroups}
+        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+        wsMenu={wsMenu}
+        api={api}
+        setSnapshot={setSnapshot}
+        updateSnapshot={updateSnapshot}
+        onSetActiveView={setActiveView}
+        onOpenSettings={openSettings}
+      />
 
       <main className={mainClassName}>
         <Topbar
-          activeView={snapshot.activeView}
+          className={showDiffPanel && !showTerminalTakeover ? "col-span-full" : undefined}
+          activeView={workflowActiveView}
           rootWorkspace={rootWorkspace}
           selectedWorkspace={selectedWorkspace}
           selectedSession={selectedSession}
@@ -2080,20 +1607,13 @@ export default function App() {
           onToggleTerminal={toggleTerminal}
           showDiffPanel={showDiffPanel}
           onToggleDiffPanel={toggleDiffPanel}
-          themeMode={themeMode}
-          onOpenThreads={() => setActiveView("threads")}
-          onOpenDataImport={() => setActiveView("data-import")}
-          onOpenOntologyModeler={() => setActiveView("ontology-modeler")}
-          onOpenOwlExport={() => setActiveView("owl-export")}
-          onOpenModelSettings={() => openSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id, "providers")}
-          onCycleTheme={cycleThemeMode}
         />
 
         {showTerminalTakeover ? (
           terminalPanel
         ) : (
           <>
-        {snapshot.activeView === "data-import" ? (
+        {workflowActiveView === "data-import" ? (
           <DataImportView
             sources={ontology.state.sources}
             selectedSourceIds={ontology.state.selectedSourceIds}
@@ -2106,7 +1626,7 @@ export default function App() {
               setActiveView("ontology-modeler");
             }}
           />
-        ) : snapshot.activeView === "ontology-modeler" ? (
+        ) : workflowActiveView === "ontology-modeler" ? (
           <OntologyModelerView
             classes={ontology.state.classes}
             properties={ontology.state.properties}
@@ -2114,6 +1634,9 @@ export default function App() {
             messages={ontology.state.messages}
             sources={ontology.state.sources}
             selectedSourceIds={ontology.state.selectedSourceIds}
+            precheckResult={ontology.state.precheckResult}
+            selectedModelingDirectionIds={ontology.state.selectedModelingDirectionIds}
+            interview={ontology.state.interview}
             phaseRuns={ontology.state.phaseRuns}
             modelingStatus={ontology.state.modelingStatus}
             activePhase={ontology.state.activePhase}
@@ -2121,6 +1644,11 @@ export default function App() {
             isAgentRunning={ontology.state.isAgentRunning}
             onSendMessage={ontology.sendMessage}
             onRunPipeline={ontology.runPipeline}
+            onRunPrecheck={ontology.runPrecheck}
+            onSelectModelingDirections={ontology.selectModelingDirections}
+            onStartInterview={ontology.startInterview}
+            onSubmitInterviewAnswer={ontology.submitInterviewAnswer}
+            onOpenDocument={ontology.openDocument}
             onSelectClass={ontology.selectClass}
             onCreateClass={ontology.createClass}
             onDeleteClass={ontology.deleteClass}
@@ -2128,7 +1656,7 @@ export default function App() {
             onGoToExport={() => setActiveView("owl-export")}
             onOpenModelSettings={() => openSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id, "providers")}
           />
-        ) : snapshot.activeView === "owl-export" ? (
+        ) : workflowActiveView === "owl-export" ? (
           <OwlExportView
             summary={ontology.state.exportSummary}
             onExport={ontology.exportOntology}
@@ -2141,76 +1669,68 @@ export default function App() {
             exportPreview={ontology.state.exportPreview}
             onGoToModeler={() => setActiveView("ontology-modeler")}
           />
-        ) : snapshot.activeView === "new-thread" ? (
-          rootWorkspaceOptions.length > 0 ? (
-            <NewThreadView
-              workspaces={rootWorkspaceOptions}
-              selectedWorkspaceId={newThreadRootWorkspaceId || rootWorkspaceOptions[0]?.id || ""}
-              runtime={newThreadRuntime}
-              environment={newThreadEnvironment}
-              prompt={newThreadPrompt}
-              attachments={newThreadAttachments}
-              lastError={newThreadComposerError}
-              provider={resolvedNewThreadProvider}
-              modelId={resolvedNewThreadModelId}
-              thinkingLevel={resolvedNewThreadThinkingLevel}
-              modelOnboarding={newThreadModelOnboarding}
-              composerRef={newThreadComposerRef}
-              activeSlashCommand={newThreadSlashMenu.activeSlashFlow?.command}
-              activeSlashCommandMeta={newThreadSlashMenu.activeSlashFlow?.command?.description}
-              slashSections={newThreadSlashMenu.slashSections}
-              slashOptions={newThreadSlashMenu.slashOptions}
-              selectedSlashCommand={newThreadSlashMenu.activeSlashOptionCommand ?? newThreadSlashMenu.selectedSlashCommand}
-              selectedSlashOption={newThreadSlashMenu.selectedSlashOption}
-              showSlashMenu={newThreadSlashMenu.showSlashMenu}
-              showSlashOptionMenu={newThreadSlashMenu.showSlashOptionMenu}
-              slashOptionEmptyState={newThreadSlashMenu.slashOptionEmptyState}
-              showMentionMenu={newThreadMentionMenu.showMentionMenu}
-              mentionOptions={newThreadMentionMenu.mentionOptions}
-              selectedMentionIndex={newThreadMentionMenu.selectedIndex}
-              onChangePrompt={setNewThreadPrompt}
-              onSelectEnvironment={setNewThreadEnvironment}
-              onSelectWorkspace={handleSelectNewThreadWorkspace}
-              onSetModel={(provider, modelId) => { setNewThreadProvider(provider); setNewThreadModelId(modelId); }}
-              onSetThinking={setNewThreadThinkingLevel}
-              onOpenModelSettings={(section) => openSettings(newThreadWorkspace?.id, section)}
-              onComposerKeyDown={handleNewThreadComposerKeyDown}
-              onComposerPaste={handleNewThreadComposerPaste}
-              onComposerDrop={handleNewThreadComposerDrop}
-              onClearSlashCommand={newThreadSlashMenu.resetSlashUi}
-              onSelectSlashCommand={(command) => {
-                newThreadSlashMenu.applySlashCommandSelection(command, "click");
-              }}
-              onSelectSlashOption={(option) => {
-                newThreadSlashMenu.applySlashOptionSelection(option);
-              }}
-              onSelectMention={newThreadMentionMenu.insertMention}
-              onAddAttachments={handleNewThreadAddAttachments}
-              onRemoveAttachment={handleNewThreadRemoveAttachment}
-              onSubmit={handleStartThread}
-            />
-          ) : (
-            <section className="canvas canvas--empty">
-              <div className="empty-panel">
-                <div className="session-header__eyebrow">工作区</div>
-                <h1>打开文件夹开始</h1>
-                <p>先添加项目文件夹，再创建新会话。</p>
-              </div>
-            </section>
-          )
+        ) : workflowActiveView === "settings" ? (
+          <SettingsView
+            workspace={settingsWorkspace}
+            runtime={settingsSection === "models" ? settingsModelRuntime : settingsRuntime}
+            section={settingsSection}
+            notificationPreferences={snapshot.notificationPreferences}
+            notificationPermissionStatus={notificationPermissionStatus}
+            notificationPermissionPending={notificationPermissionPending}
+            modelSettingsScopeMode={snapshot.modelSettingsScopeMode}
+            integratedTerminalShell={snapshot.integratedTerminalShell}
+            themeMode={themeMode}
+            navItems={settingsNav}
+            toolbar={
+              settingsSection === "providers" || (settingsSection === "models" && snapshot.modelSettingsScopeMode === "per-repo") ? (
+                <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[var(--surface-muted)] px-6 py-2.5">
+                  <label className="flex items-center gap-2 text-sm">
+                    <span className="font-medium text-[var(--muted-strong)]">工作区</span>
+                    <select
+                      className="min-h-[30px] rounded-lg border border-[#d3d9e6] bg-white px-2.5 text-sm text-[var(--text-strong)] focus:border-[rgba(84,99,220,0.35)] focus:outline-none focus:ring-2 focus:ring-[rgba(84,99,220,0.08)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
+                      value={settingsWorkspace?.id ?? ""}
+                      onChange={(event) => setSettingsWorkspaceId(event.target.value)}
+                    >
+                      {rootWorkspaceOptions.map((workspace) => (
+                        <option key={workspace.id} value={workspace.id}>
+                          {workspace.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              ) : null
+            }
+            onSelectSection={setSettingsSection}
+            onLoginProvider={handleLoginProvider}
+            onLogoutProvider={handleLogoutProvider}
+            onSetProviderApiKey={handleSetProviderApiKey}
+            onSetProviderBaseUrl={handleSetProviderBaseUrl}
+            onRemoveProviderApiKey={handleRemoveProviderApiKey}
+            onSetModelSettingsScopeMode={handleSetModelSettingsScopeMode}
+            onSetDefaultModel={handleSetDefaultModel}
+            onSetNotificationPreferences={handleSetNotificationPreferences}
+            onSetIntegratedTerminalShell={handleSetIntegratedTerminalShell}
+            onRequestNotificationPermission={handleRequestNotificationPermission}
+            onOpenSystemNotificationSettings={handleOpenSystemNotificationSettings}
+            onSetScopedModelPatterns={handleSetScopedModelPatterns}
+            onSetThemeMode={handleSetThemeMode}
+            onSetThinkingLevel={handleSetThinkingLevel}
+            onToggleSkillCommands={handleToggleSkillCommands}
+          />
         ) : selectedWorkspace && selectedSession ? (
           <>
-            <section className="canvas canvas--thread">
-              <div className="conversation conversation--thread">
-                <div className="chat-header">
-                  <div className="chat-header__eyebrow">
+            <section className={cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-7 pt-5 pb-0", showDiffPanel && "col-start-1")}>
+              <div className="mx-auto flex min-h-0 min-w-0 w-full max-w-[920px] flex-1 flex-col">
+                <div className="mb-4 grid gap-1">
+                  <div className="text-xs font-medium uppercase tracking-wide text-[var(--muted-subtle)]">
                     {selectedWorkspace.kind === "worktree"
                       ? `${rootWorkspace?.name ?? selectedWorkspace.name} · ${selectedWorktree?.name ?? selectedWorkspace.branchName ?? "Worktree"}`
                       : `${selectedWorkspace.name} · 本地`}
                   </div>
-                  <div className="chat-header__row">
-                    <h1 className="chat-header__title">{displayedSessionTitle}</h1>
-                    <div className="chat-header__status">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h1 className="m-0 text-lg font-semibold leading-tight tracking-tight text-[var(--text-strong)]">{displayedSessionTitle}</h1>
+                    <div className="shrink-0 text-[13px] font-medium text-[var(--muted-soft)]">
                       {selectedSession.status === "running" ? runningLabel : formatRelativeTime(selectedSession.updatedAt)}
                     </div>
                   </div>
@@ -2234,6 +1754,7 @@ export default function App() {
             </section>
             <ComposerPanel
               key={selectedSessionKey}
+              className={showDiffPanel ? "col-start-1" : undefined}
               activeSlashCommand={slashMenu.activeSlashFlow?.command}
               activeSlashCommandMeta={slashMenu.activeSlashFlow?.command?.description}
               attachments={composerAttachments}
@@ -2302,28 +1823,28 @@ export default function App() {
             ) : null}
           </>
         ) : selectedWorkspace ? (
-          <section className="canvas canvas--empty">
-            <div className="empty-panel">
-              <div className="session-header__eyebrow">工作区</div>
-              <h1>{selectedWorkspace.name}</h1>
-              <p>为这个文件夹创建会话，然后从侧边栏切换不同会话。</p>
-              <div className="empty-panel__actions">
+          <section className="overflow-auto px-7 pt-5 pb-0">
+            <div className="mx-auto grid w-full max-w-[760px] gap-2">
+              <div className="text-xs font-medium uppercase tracking-wide text-[var(--muted-subtle)]">项目</div>
+              <h1 className="text-xl font-semibold text-[var(--text-strong)]">{selectedWorkspace.name}</h1>
+              <p className="text-sm text-[var(--muted)]">从左侧进入数据导入、本体建模和 OWL 导出流程。</p>
+              <div className="flex items-center gap-2">
                 <button
-                  className="button button--primary"
+                  className="inline-flex min-h-[34px] items-center justify-center rounded-[9px] border border-[var(--text-strong)] bg-[var(--text-strong)] px-3 text-sm font-medium text-white transition-colors hover:bg-[#31384d] hover:border-[#31384d] disabled:border-[#b7becc] disabled:bg-[#b7becc] disabled:text-white"
                   type="button"
-                  onClick={() => openNewThreadSurface(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
+                  onClick={() => setActiveView("data-import")}
                 >
-                  新建会话
+                  开始数据导入
                 </button>
               </div>
             </div>
           </section>
         ) : (
-          <section className="canvas canvas--empty">
-            <div className="empty-panel">
-              <div className="session-header__eyebrow">工作区</div>
-              <h1>打开文件夹开始</h1>
-              <p>添加项目文件夹后，可以按文件夹组织会话，并从侧边栏切换。</p>
+          <section className="overflow-auto px-7 pt-5 pb-0">
+            <div className="mx-auto grid w-full max-w-[760px] gap-2">
+              <div className="text-xs font-medium uppercase tracking-wide text-[var(--muted-subtle)]">项目</div>
+              <h1 className="text-xl font-semibold text-[var(--text-strong)]">打开文件夹开始</h1>
+              <p className="text-sm text-[var(--muted)]">添加项目文件夹后，可以按项目推进数据导入、本体建模和 OWL 导出。</p>
             </div>
           </section>
         )}

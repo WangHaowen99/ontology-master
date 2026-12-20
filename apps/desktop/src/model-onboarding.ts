@@ -77,8 +77,8 @@ export function deriveModelOnboardingState(
       notice: {
         title: "所选模型不可用",
         description: hasDefaultModel
-          ? "此会话选择的模型已不可用。请选择另一个模型，然后打开设置 > 模型选择更新默认值。"
-          : "此会话选择的模型已不可用。请选择另一个模型，然后打开设置 > 模型选择设置应用默认值。",
+          ? "当前项目选择的模型已不可用。请选择另一个模型，然后打开设置 > 模型选择更新默认值。"
+          : "当前项目选择的模型已不可用。请选择另一个模型，然后打开设置 > 模型选择设置应用默认值。",
         actionLabel: "打开设置 > 模型选择",
         actionSection: "models",
       },
@@ -115,7 +115,7 @@ export function deriveModelOnboardingState(
         title: "默认模型不可用",
         description: currentSelectionUsable
           ? `已保存的默认模型（${defaultLabel}）已不可用。请打开设置 > 模型选择更新。`
-          : `已保存的默认模型（${defaultLabel}）已不可用。请先为此会话选择模型，再打开设置 > 模型选择更新。`,
+          : `已保存的默认模型（${defaultLabel}）已不可用。请先为当前项目选择模型，再打开设置 > 模型选择更新。`,
         actionLabel: "打开设置 > 模型选择",
         actionSection: "models",
       },

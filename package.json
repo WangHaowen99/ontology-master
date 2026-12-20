@@ -25,5 +25,17 @@
     "@types/node": "^24.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.9.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@google/genai",
+      "better-sqlite3",
+      "electron-winstaller",
+      "esbuild",
+      "koffi",
+      "node-pty",
+      "protobufjs",
+      "sharp"
+    ]
   }
 }

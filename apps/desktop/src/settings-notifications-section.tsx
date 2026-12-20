@@ -29,7 +29,7 @@ export function SettingsNotificationsSection({
     <>
       <SettingsGroup title="系统" description="macOS 决定 pi-gui 是否可以显示桌面通知。">
         <SettingsRow title="macOS 通知权限" description={statusDescription}>
-          <span className="settings-row__value">{statusLabel}</span>
+          <span className="text-[13px] text-[var(--muted-soft)]">{statusLabel}</span>
         </SettingsRow>
         {showRecoveryActions ? (
           <SettingsRow
@@ -40,7 +40,7 @@ export function SettingsNotificationsSection({
                 : "macOS 已关闭 pi-gui 的通知权限。打开系统设置可以重新启用。"
             }
           >
-            <div className="settings-row__actions">
+            <div className="flex flex-wrap justify-end gap-2">
               {showAskMacOs ? (
                 <button
                   className="button button--secondary"
@@ -67,7 +67,7 @@ export function SettingsNotificationsSection({
       </SettingsGroup>
 
       <SettingsGroup title="应用内提醒" description="系统权限开启后，选择哪些后台事件需要提醒。">
-        <SettingsRow title="后台完成" description="后台会话完成时发送通知。">
+        <SettingsRow title="后台完成" description="后台任务完成时发送通知。">
           <input
             aria-label="后台完成"
             checked={notificationPreferences.backgroundCompletion}
@@ -75,7 +75,7 @@ export function SettingsNotificationsSection({
             onChange={(event) => onSetNotificationPreferences({ backgroundCompletion: event.target.checked })}
           />
         </SettingsRow>
-        <SettingsRow title="后台失败" description="后台会话失败时发送通知。">
+        <SettingsRow title="后台失败" description="后台任务失败时发送通知。">
           <input
             aria-label="后台失败"
             checked={notificationPreferences.backgroundFailure}
@@ -114,7 +114,7 @@ function labelForPermissionStatus(status: DesktopNotificationPermissionStatus): 
 function descriptionForPermissionStatus(status: DesktopNotificationPermissionStatus): string {
   switch (status) {
     case "granted":
-      return "macOS 允许 pi-gui 为后台会话更新显示桌面通知。";
+      return "macOS 允许 pi-gui 为后台任务更新显示桌面通知。";
     case "denied":
       return "macOS 已关闭 pi-gui 的通知权限。请在系统设置中开启，以接收后台完成提醒。";
     case "default":

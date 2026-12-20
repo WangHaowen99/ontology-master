@@ -1,0 +1,35 @@
+[     115ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:21606
+[     205ms] TypeError: Cannot read properties of undefined (reading 'state')
+    at http://localhost:5173/renderer.tsx:27:15
+    at commitHookEffectListMount (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:16961:34)
+    at commitPassiveMountOnFiber (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18204:19)
+    at commitPassiveMountEffects_complete (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18177:17)
+    at commitPassiveMountEffects_begin (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18167:15)
+    at commitPassiveMountEffects (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18157:11)
+    at flushPassiveEffectsImpl (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19541:11)
+    at flushPassiveEffects (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19498:22)
+    at http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19379:17
+    at workLoop (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:195:42)
+[     207ms] [ERROR] The above error occurred in the <App> component:
+
+    at App (http://localhost:5173/renderer.tsx:23:29)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries. @ http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:14077
+[     207ms] TypeError: Cannot read properties of undefined (reading 'state')
+    at http://localhost:5173/renderer.tsx:27:15
+    at commitHookEffectListMount (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:16961:34)
+    at commitPassiveMountOnFiber (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18204:19)
+    at commitPassiveMountEffects_complete (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18177:17)
+    at commitPassiveMountEffects_begin (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18167:15)
+    at commitPassiveMountEffects (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:18157:11)
+    at flushPassiveEffectsImpl (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19541:11)
+    at flushPassiveEffects (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19498:22)
+    at http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:19379:17
+    at workLoop (http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:195:42)
+[     213ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/favicon.ico:0
+[   22825ms] [ERROR] Warning: You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it. @ http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:518
+[   22914ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:21606
+[   25081ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:963
+[   27423ms] [ERROR] WebSocket connection to 'ws://localhost:5173/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/@vite/client:1034
+[   29126ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/@fs/D:/ontology-master/apps/desktop/node_modules/.vite/deps/chunk-77JA7ZBG.js?v=ca164369:21606

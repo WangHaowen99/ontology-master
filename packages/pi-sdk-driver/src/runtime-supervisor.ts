@@ -53,6 +53,38 @@ interface ModelsJsonProviderConfig {
   readonly [key: string]: unknown;
 }
 
+interface DiscoveredModelConfig {
+  readonly id: string;
+  readonly name?: string;
+  readonly api?: string;
+  readonly reasoning?: boolean;
+  readonly input?: readonly ("text" | "image")[];
+  readonly contextWindow?: number;
+  readonly maxTokens?: number;
+}
+
+interface DiscoveredProviderConfig {
+  readonly baseUrl: string;
+  readonly discoveredAt: string;
+  readonly models: readonly DiscoveredModelConfig[];
+}
+
+interface DiscoveredModelsConfig {
+  readonly providers?: Record<string, DiscoveredProviderConfig>;
+}
+
+interface OpenAiModelsResponse {
+  readonly data?: readonly unknown[];
+}
+
+interface OpenAiModelEntry {
+  readonly id: string;
+  readonly name?: string;
+}
+
+const OPENAI_COMPATIBLE_MODEL_API = "openai-completions";
+const OPENAI_RESPONSES_MODEL_API = "openai-responses";
+
 export interface RuntimeSupervisorOptions {
   readonly agentDir?: string;
   readonly authStorage?: AuthStorage;
@@ -84,7 +116,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
     const context = await this.ensureContext(workspace);
     context.settingsManager.reload();
     this.authStorage.reload();
-    this.modelRegistry.refresh();
+    await this.refreshModelRegistry();
     await context.resourceLoader.reload();
     await this.autoEnableModelsForAuthenticatedProviders(context);
     return this.buildSnapshot(context);
@@ -93,7 +125,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   async login(workspace: WorkspaceRef, providerId: string, callbacks: RuntimeLoginCallbacks): Promise<RuntimeSnapshot> {
     const context = await this.ensureContext(workspace);
     await this.authStorage.login(providerId, callbacks);
-    this.modelRegistry.refresh();
+    await this.refreshModelRegistry();
     await context.resourceLoader.reload();
     await this.autoEnableModelsForAuthenticatedProviders(context, [providerId]);
     return this.buildSnapshot(context);
@@ -102,22 +134,45 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   async logout(workspace: WorkspaceRef, providerId: string): Promise<RuntimeSnapshot> {
     const context = await this.ensureContext(workspace);
     this.authStorage.logout(providerId);
-    this.modelRegistry.refresh();
+    await this.refreshModelRegistry();
     await context.resourceLoader.reload();
     return this.buildSnapshot(context);
   }
 
-  async setProviderApiKey(workspace: WorkspaceRef, providerId: string, apiKey: string): Promise<RuntimeSnapshot> {
+  async setProviderApiKey(
+    workspace: WorkspaceRef,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string,
+  ): Promise<RuntimeSnapshot> {
     const context = await this.ensureContext(workspace);
     const normalized = apiKey.trim();
+    const hasBaseUrlInput = baseUrl !== undefined;
+    const normalizedBaseUrl = baseUrl?.trim() ?? "";
     if (!normalized) {
       throw new Error("API key is required.");
     }
-    if (!providerSupportsDesktopApiKeySetup(providerId)) {
+    if (normalizedBaseUrl && !isLikelyHttpUrl(normalizedBaseUrl)) {
+      throw new Error("Base URL must start with http:// or https://.");
+    }
+    const supportsApiKeySetup =
+      providerSupportsDesktopApiKeySetup(providerId) ||
+      Boolean(normalizedBaseUrl) ||
+      (await readProviderBaseUrls(join(this.agentDir, "models.json"))).has(providerId);
+    if (!supportsApiKeySetup) {
       throw new Error(`API key setup is not supported for ${providerId}.`);
     }
+    if (hasBaseUrlInput && normalizedBaseUrl) {
+      await this.discoverAndPersistProviderModels(providerId, normalizedBaseUrl, normalized);
+      await updateModelsJsonProviderBaseUrl(join(this.agentDir, "models.json"), providerId, normalizedBaseUrl);
+    } else if (hasBaseUrlInput) {
+      await updateModelsJsonProviderBaseUrl(join(this.agentDir, "models.json"), providerId, undefined);
+      await removePersistedProviderDiscovery(join(this.agentDir, "discovered-models.json"), providerId);
+    } else {
+      await this.discoverProviderModelsIfConfigured(providerId, normalized);
+    }
     this.authStorage.set(providerId, { type: "api_key", key: normalized });
-    this.modelRegistry.refresh();
+    await this.refreshModelRegistry();
     await context.resourceLoader.reload();
     await this.autoEnableModelsForAuthenticatedProviders(context, [providerId]);
     return this.buildSnapshot(context);
@@ -129,9 +184,19 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
     if (normalized && !isLikelyHttpUrl(normalized)) {
       throw new Error("Base URL must start with http:// or https://.");
     }
-    await updateModelsJsonProviderBaseUrl(join(this.agentDir, "models.json"), providerId, normalized || undefined);
-    this.modelRegistry.refresh();
+    if (normalized) {
+      const apiKey = await this.authStorage.getApiKey(providerId, { includeFallback: false });
+      if (apiKey) {
+        await this.discoverAndPersistProviderModels(providerId, normalized, apiKey);
+      }
+      await updateModelsJsonProviderBaseUrl(join(this.agentDir, "models.json"), providerId, normalized);
+    } else {
+      await updateModelsJsonProviderBaseUrl(join(this.agentDir, "models.json"), providerId, undefined);
+      await removePersistedProviderDiscovery(join(this.agentDir, "discovered-models.json"), providerId);
+    }
+    await this.refreshModelRegistry();
     await context.resourceLoader.reload();
+    await this.autoEnableModelsForAuthenticatedProviders(context, [providerId]);
     return this.buildSnapshot(context);
   }
 
@@ -362,6 +427,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   }
 
   private async buildSnapshot(context: RuntimeContext): Promise<RuntimeSnapshot> {
+    await this.refreshModelRegistry();
     const resolvedPaths = await this.resolveRuntimePaths(context);
     const [skills, extensions, providers, models] = await Promise.all([
       this.buildSkillRecords(context, resolvedPaths.skills),
@@ -434,7 +500,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
       .map((providerId) => {
         const auth = this.authStorage.get(providerId);
         const oauthProvider = oauthProviders.get(providerId);
-        const apiKeySetupSupported = providerSupportsDesktopApiKeySetup(providerId);
+        const apiKeySetupSupported = providerSupportsDesktopApiKeySetup(providerId) || providerBaseUrls.has(providerId);
         const providerAuthStatus = this.modelRegistry.getProviderAuthStatus(providerId);
         const hasAuth = providerAuthStatus.configured || this.authStorage.hasAuth(providerId);
         const baseUrl = providerBaseUrls.get(providerId);
@@ -452,7 +518,6 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   }
 
   private async buildModelRecords(): Promise<readonly RuntimeModelRecord[]> {
-    this.modelRegistry.refresh();
     const availableKeys = new Set(
       (await this.modelRegistry.getAvailable()).map((model) => `${model.provider}:${model.id}`),
     );
@@ -478,6 +543,107 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
           ? left.modelId.localeCompare(right.modelId)
           : left.providerId.localeCompare(right.providerId),
       );
+  }
+
+  private async refreshModelRegistry(): Promise<void> {
+    this.modelRegistry.refresh();
+    await this.applyPersistedDiscoveredModels();
+  }
+
+  private async discoverProviderModelsIfConfigured(providerId: string, apiKeyOverride?: string): Promise<void> {
+    const baseUrl = (await readProviderBaseUrls(join(this.agentDir, "models.json"))).get(providerId);
+    if (!baseUrl) {
+      return;
+    }
+    const apiKey = apiKeyOverride ?? await this.authStorage.getApiKey(providerId, { includeFallback: false });
+    if (!apiKey) {
+      throw new Error(`API key is required before discovering models for ${providerId}.`);
+    }
+
+    await this.discoverAndPersistProviderModels(providerId, baseUrl, apiKey);
+  }
+
+  private async discoverAndPersistProviderModels(providerId: string, baseUrl: string, apiKey: string): Promise<void> {
+    const existingModels = this.modelRegistry.getAll();
+    const providerModels = existingModels.filter((model) => model.provider === providerId);
+    const existingById = new Map(providerModels.map((model) => [model.id, model] as const));
+    const discoveredModels = await fetchOpenAiCompatibleModels(baseUrl, apiKey);
+    const models = discoveredModels.map<DiscoveredModelConfig>((model) => {
+      const existing = existingById.get(model.id);
+      return {
+        id: model.id,
+        name: existing?.name ?? model.name ?? model.id,
+        api: OPENAI_COMPATIBLE_MODEL_API,
+        reasoning: existing?.reasoning ?? inferReasoningSupport(model.id),
+        input: existing?.input ?? ["text"],
+        contextWindow: existing?.contextWindow ?? 128000,
+        maxTokens: existing?.maxTokens ?? 16384,
+      };
+    });
+
+    await writePersistedProviderDiscovery(join(this.agentDir, "discovered-models.json"), providerId, {
+      baseUrl,
+      discoveredAt: new Date().toISOString(),
+      models,
+    });
+  }
+
+  private async applyPersistedDiscoveredModels(): Promise<void> {
+    const discoveredModelsPath = join(this.agentDir, "discovered-models.json");
+    const [providerBaseUrls, discoveredConfig] = await Promise.all([
+      readProviderBaseUrls(join(this.agentDir, "models.json")),
+      readDiscoveredModelsConfig(discoveredModelsPath),
+    ]);
+    const discoveredProviders = Object.entries(discoveredConfig.providers ?? {}).filter(([providerId, provider]) =>
+      provider.models.length > 0 && providerBaseUrls.get(providerId) === provider.baseUrl,
+    );
+    if (discoveredProviders.length === 0) {
+      return;
+    }
+
+    const normalizedDiscoveredProviders = discoveredProviders.map(([providerId, provider]) => {
+      const normalizedProvider = normalizeOpenAiCompatibleDiscoveredProvider(provider);
+      return {
+        providerId,
+        provider: normalizedProvider,
+        changed: normalizedProvider !== provider,
+      };
+    });
+    await Promise.all(
+      normalizedDiscoveredProviders
+        .filter(({ changed }) => changed)
+        .map(({ providerId, provider }) =>
+          writePersistedProviderDiscovery(discoveredModelsPath, providerId, provider),
+        ),
+    );
+
+    const registry = this.modelRegistry as unknown as { models?: ReturnType<ModelRegistry["getAll"]> };
+    const currentModels = this.modelRegistry.getAll();
+    const replacedProviderIds = new Set(normalizedDiscoveredProviders.map(({ providerId }) => providerId));
+    const baseModels = currentModels.filter((model) => !replacedProviderIds.has(model.provider));
+
+    registry.models = [
+      ...baseModels,
+      ...normalizedDiscoveredProviders.flatMap(({ providerId, provider }) =>
+        provider.models.map((model) => ({
+          id: model.id,
+          name: model.name ?? model.id,
+          api: model.api ?? OPENAI_COMPATIBLE_MODEL_API,
+          provider: providerId,
+          baseUrl: provider.baseUrl,
+          reasoning: model.reasoning ?? false,
+          input: [...(model.input ?? ["text"])],
+          cost: {
+            input: 0,
+            output: 0,
+            cacheRead: 0,
+            cacheWrite: 0,
+          },
+          contextWindow: model.contextWindow ?? 128000,
+          maxTokens: model.maxTokens ?? 16384,
+        })),
+      ),
+    ];
   }
 
   private async autoEnableModelsForAuthenticatedProviders(
@@ -718,6 +884,90 @@ async function writeJsonRecord(filePath: string, record: Record<string, unknown>
   await writeFile(filePath, `${JSON.stringify(record, null, 2)}\n`, "utf8");
 }
 
+async function readDiscoveredModelsConfig(filePath: string): Promise<DiscoveredModelsConfig> {
+  const record = await readJsonRecord(filePath);
+  const providers = isObjectRecord(record.providers) ? record.providers : {};
+  const parsedProviders: Record<string, DiscoveredProviderConfig> = {};
+  for (const [providerId, providerConfig] of Object.entries(providers)) {
+    if (!isObjectRecord(providerConfig)) {
+      continue;
+    }
+    const baseUrl = providerConfig.baseUrl;
+    const discoveredAt = providerConfig.discoveredAt;
+    const models = providerConfig.models;
+    if (typeof baseUrl !== "string" || typeof discoveredAt !== "string" || !Array.isArray(models)) {
+      continue;
+    }
+    const parsedModels = models.flatMap((model): DiscoveredModelConfig[] => {
+      if (!isObjectRecord(model) || typeof model.id !== "string" || !model.id.trim()) {
+        return [];
+      }
+      const input = Array.isArray(model.input)
+        ? model.input.filter((value): value is "text" | "image" => value === "text" || value === "image")
+        : undefined;
+      return [{
+        id: model.id.trim(),
+        ...(typeof model.name === "string" && model.name.trim() ? { name: model.name.trim() } : {}),
+        ...(typeof model.api === "string" && model.api.trim() ? { api: model.api.trim() } : {}),
+        ...(typeof model.reasoning === "boolean" ? { reasoning: model.reasoning } : {}),
+        ...(input && input.length > 0 ? { input } : {}),
+        ...(typeof model.contextWindow === "number" && model.contextWindow > 0
+          ? { contextWindow: model.contextWindow }
+          : {}),
+        ...(typeof model.maxTokens === "number" && model.maxTokens > 0 ? { maxTokens: model.maxTokens } : {}),
+      }];
+    });
+    if (parsedModels.length === 0) {
+      continue;
+    }
+    parsedProviders[providerId] = {
+      baseUrl,
+      discoveredAt,
+      models: parsedModels,
+    };
+  }
+  return Object.keys(parsedProviders).length > 0 ? { providers: parsedProviders } : {};
+}
+
+async function writePersistedProviderDiscovery(
+  filePath: string,
+  providerId: string,
+  provider: DiscoveredProviderConfig,
+): Promise<void> {
+  const current = await readDiscoveredModelsConfig(filePath);
+  await writeJsonRecord(filePath, {
+    providers: {
+      ...(current.providers ?? {}),
+      [providerId]: provider,
+    },
+  });
+}
+
+async function removePersistedProviderDiscovery(filePath: string, providerId: string): Promise<void> {
+  const current = await readDiscoveredModelsConfig(filePath);
+  const providers = { ...(current.providers ?? {}) };
+  delete providers[providerId];
+  await writeJsonRecord(filePath, Object.keys(providers).length > 0 ? { providers } : {});
+}
+
+function normalizeOpenAiCompatibleDiscoveredProvider(provider: DiscoveredProviderConfig): DiscoveredProviderConfig {
+  let changed = false;
+  const models = provider.models.map((model) => {
+    if (model.api === OPENAI_COMPATIBLE_MODEL_API) {
+      return model;
+    }
+    if (model.api && model.api !== OPENAI_RESPONSES_MODEL_API) {
+      return model;
+    }
+    changed = true;
+    return {
+      ...model,
+      api: OPENAI_COMPATIBLE_MODEL_API,
+    };
+  });
+  return changed ? { ...provider, models } : provider;
+}
+
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -771,6 +1021,62 @@ async function updateModelsJsonProviderBaseUrl(
   }
 
   await writeJsonRecord(filePath, config);
+}
+
+async function fetchOpenAiCompatibleModels(
+  baseUrl: string,
+  apiKey: string,
+): Promise<readonly OpenAiModelEntry[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch(modelsEndpointForBaseUrl(baseUrl), {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Model discovery failed with HTTP ${response.status}.`);
+    }
+    const payload = await response.json() as OpenAiModelsResponse;
+    const models = (payload.data ?? []).flatMap((entry): OpenAiModelEntry[] => {
+      if (!isObjectRecord(entry) || typeof entry.id !== "string" || !entry.id.trim()) {
+        return [];
+      }
+      const id = entry.id.trim();
+      return [{
+        id,
+        ...(typeof entry.name === "string" && entry.name.trim() ? { name: entry.name.trim() } : {}),
+      }];
+    });
+    if (models.length === 0) {
+      throw new Error("Model discovery returned no models.");
+    }
+    return dedupeModelEntries(models);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function modelsEndpointForBaseUrl(baseUrl: string): string {
+  const normalized = baseUrl.replace(/\/+$/, "");
+  return `${normalized}/models`;
+}
+
+function dedupeModelEntries(models: readonly OpenAiModelEntry[]): readonly OpenAiModelEntry[] {
+  const byId = new Map<string, OpenAiModelEntry>();
+  for (const model of models) {
+    if (byId.has(model.id)) {
+      continue;
+    }
+    byId.set(model.id, model);
+  }
+  return [...byId.values()];
+}
+
+function inferReasoningSupport(modelId: string): boolean {
+  return /(^|[-_/])(o[1345]|gpt-5|reasoning|think|thinking)([-_/]|$)/i.test(modelId);
 }
 
 function replaceResourcePattern(patterns: readonly string[], resourcePattern: string, enabled: boolean): string[] {

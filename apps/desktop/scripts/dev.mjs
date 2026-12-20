@@ -8,6 +8,12 @@ const repoRoot = path.resolve(desktopDir, "..", "..");
 const rawArgs = process.argv.slice(2);
 const extraArgs = rawArgs[0] === "--" ? rawArgs.slice(1) : rawArgs;
 const packageFilters = ["@pi-gui/session-driver", "@pi-gui/pi-sdk-driver", "@pi-gui/catalogs"];
+const pnpmExecPath = process.env.npm_execpath;
+const pnpmCmd = pnpmExecPath ? process.execPath : process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+
+function pnpmArgs(args) {
+  return pnpmExecPath ? [pnpmExecPath, ...args] : args;
+}
 
 async function run(cmd, args, cwd) {
   await new Promise((resolve, reject) => {
@@ -39,15 +45,26 @@ function start(cmd, args, cwd) {
 
 async function main() {
   await run(
-    "pnpm",
-    ["--dir", repoRoot, "--filter", packageFilters[0], "--filter", packageFilters[1], "--filter", packageFilters[2], "run", "build"],
+    pnpmCmd,
+    pnpmArgs([
+      "--dir",
+      repoRoot,
+      "--filter",
+      packageFilters[0],
+      "--filter",
+      packageFilters[1],
+      "--filter",
+      packageFilters[2],
+      "run",
+      "build",
+    ]),
     desktopDir,
   );
 
   const children = [
     start(
-      "pnpm",
-      [
+      pnpmCmd,
+      pnpmArgs([
         "--dir",
         repoRoot,
         "--parallel",
@@ -60,10 +77,10 @@ async function main() {
         "run",
         "build",
         "--watch",
-      ],
+      ]),
       desktopDir,
     ),
-    start("pnpm", ["exec", "electron-vite", "dev", "--watch", ...extraArgs], desktopDir),
+    start(pnpmCmd, pnpmArgs(["exec", "electron-vite", "dev", "--watch", ...extraArgs]), desktopDir),
   ];
 
   let exiting = false;

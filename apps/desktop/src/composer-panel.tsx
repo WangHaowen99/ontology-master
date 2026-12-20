@@ -2,6 +2,7 @@ import { type ClipboardEvent, type Dispatch, type DragEvent, type KeyboardEvent,
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import type { ComposerAttachment, QueuedComposerMessage, SessionRecord } from "./desktop-state";
 import { ArrowUpIcon, PlusIcon, StopSquareIcon } from "./icons";
+import { cn } from "@/lib/utils";
 import type {
   ComposerSlashCommand,
   ComposerSlashCommandSection,
@@ -61,6 +62,7 @@ interface ComposerPanelProps {
   readonly extensionDock?: ExtensionDockModel;
   readonly extensionDockExpanded: boolean;
   readonly onToggleExtensionDock: () => void;
+  readonly className?: string;
 }
 
 export function ComposerPanel({
@@ -110,13 +112,14 @@ export function ComposerPanel({
   extensionDock,
   extensionDockExpanded,
   onToggleExtensionDock,
+  className,
 }: ComposerPanelProps) {
   const hasComposerInput = composerDraft.trim().length > 0 || attachments.length > 0;
   const primaryActionIsStop = selectedSession.status === "running" && !hasComposerInput;
 
   return (
-    <footer className="composer">
-      <div className="conversation conversation--composer">
+    <footer className={cn("bg-[linear-gradient(180deg,rgba(251,251,253,0)_0%,rgba(251,251,253,0.9)_24%,rgba(251,251,253,1)_54%)] px-7 pt-4 pb-6 dark:bg-[linear-gradient(180deg,rgba(30,30,30,0)_0%,rgba(30,30,30,0.9)_24%,rgba(30,30,30,1)_54%)]", className)}>
+      <div className="relative mx-auto grid w-full max-w-[920px] gap-3">
         <ComposerSurface
           lastError={lastError}
           activeSlashCommand={activeSlashCommand}
@@ -159,9 +162,9 @@ export function ComposerPanel({
           extensionDockExpanded={extensionDockExpanded}
           onToggleExtensionDock={onToggleExtensionDock}
           footer={(
-            <div className="composer__footer">
-              <div className="composer__footer-row">
-                <div className="composer__hint">
+            <div className="grid w-full gap-2.5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="text-xs text-[var(--muted-soft)]">
                   {selectedSession.status === "running"
                     ? `${runningLabel} · Enter 加入队列 · Cmd+Enter 引导`
                     : "Enter 发送 · Shift+Enter 换行"}
@@ -179,10 +182,10 @@ export function ComposerPanel({
                     onSetThinking={onSetThinking}
                   />
                 </div>
-                <div className="composer__actions">
+                <div className="flex items-center gap-2">
                   <button
                     aria-label="添加文件"
-                    className="icon-button composer__attach"
+                    className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#dfe4ee] bg-[#f6f7fb] text-[var(--muted-soft)] transition-colors hover:bg-[#eef2ff] hover:text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)] dark:hover:bg-[var(--surface)]"
                     type="button"
                     onClick={onPickAttachments}
                   >

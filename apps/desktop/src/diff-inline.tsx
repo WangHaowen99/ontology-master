@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { MAX_HIGHLIGHTED_LINES, highlightLine, type HighlightLine } from "./syntax-highlight";
+import { cn } from "@/lib/utils";
 
 interface DiffLine {
   readonly type: "added" | "removed" | "context" | "header";
@@ -23,17 +24,25 @@ export function InlineDiff({
 
   return (
     <pre
-      className="diff-inline"
+      className="m-0 p-0 font-mono text-xs leading-[1.6]"
       data-language={highlightActive ? language : undefined}
     >
       {lines.map((line, index) => (
-        <div className={`diff-line diff-line--${line.type}`} key={index}>
-          {line.lineNumber !== undefined ? (
-            <span className="diff-line__number">{line.lineNumber}</span>
-          ) : (
-            <span className="diff-line__number" />
+        <div
+          className={cn(
+            "flex py-0 pr-3 pl-0",
+            line.type === "added" && "bg-[rgba(46,160,67,0.12)] dark:bg-[rgba(34,197,94,0.15)]",
+            line.type === "removed" && "bg-[rgba(248,81,73,0.12)] dark:bg-[rgba(239,68,68,0.15)]",
+            line.type === "header" && "bg-[rgba(56,132,255,0.08)] text-[var(--muted-soft)] italic dark:bg-[rgba(56,132,255,0.1)]",
           )}
-          <span className="diff-line__content">
+          key={index}
+        >
+          {line.lineNumber !== undefined ? (
+            <span className="inline-block shrink-0 min-w-[40px] py-0 px-2 text-right text-[var(--muted-soft)] select-none">{line.lineNumber}</span>
+          ) : (
+            <span className="inline-block shrink-0 min-w-[40px] py-0 px-2 text-right text-[var(--muted-soft)] select-none" />
+          )}
+          <span className="whitespace-pre-wrap break-words">
             {highlightActive && line.type !== "header" ? (
               <HighlightedContent content={line.content} language={language!} />
             ) : (

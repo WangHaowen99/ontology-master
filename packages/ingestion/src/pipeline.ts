@@ -4,9 +4,6 @@ import { detectSourceType } from './types.js';
 
 import { CsvIngester } from './structured/csv.js';
 import { ExcelIngester } from './structured/excel.js';
-import { SqliteIngester } from './structured/sqlite.js';
-import { PostgresIngester } from './structured/postgres.js';
-import { MysqlIngester } from './structured/mysql.js';
 import { JsonIngester } from './semi-structured/json.js';
 import { XmlIngester } from './semi-structured/xml.js';
 import { YamlIngester } from './semi-structured/yaml.js';
@@ -24,9 +21,6 @@ export class IngestionPipeline {
     // Register all built-in ingesters
     this.register(new CsvIngester());
     this.register(new ExcelIngester());
-    this.register(new SqliteIngester());
-    this.register(new PostgresIngester());
-    this.register(new MysqlIngester());
     this.register(new JsonIngester());
     this.register(new XmlIngester());
     this.register(new YamlIngester());
@@ -45,7 +39,7 @@ export class IngestionPipeline {
   /** Ingest a single data source */
   async ingest(source: DataSource, onProgress?: ProgressCallback): Promise<IngestedSchema> {
     const type = source.type || detectSourceType(source.path ?? source.url ?? source.name);
-    const ingester = this.ingesters.get(type);
+    const ingester = this.ingesters.get(type) ?? await this.loadDatabaseIngester(type);
     if (!ingester) {
       throw new Error(`No ingester registered for source type: ${type}`);
     }
@@ -73,7 +67,33 @@ export class IngestionPipeline {
 
   /** List all registered source types */
   get supportedTypes(): DataSourceType[] {
-    return Array.from(this.ingesters.keys());
+    const databaseTypes: DataSourceType[] = ['sqlite', 'postgres', 'mysql'];
+    return [...new Set<DataSourceType>([...this.ingesters.keys(), ...databaseTypes])];
+  }
+
+  private async loadDatabaseIngester(type: DataSourceType): Promise<Ingester | undefined> {
+    switch (type) {
+      case 'sqlite': {
+        const { SqliteIngester } = await import('./structured/sqlite.js');
+        const ingester = new SqliteIngester();
+        this.register(ingester);
+        return ingester;
+      }
+      case 'postgres': {
+        const { PostgresIngester } = await import('./structured/postgres.js');
+        const ingester = new PostgresIngester();
+        this.register(ingester);
+        return ingester;
+      }
+      case 'mysql': {
+        const { MysqlIngester } = await import('./structured/mysql.js');
+        const ingester = new MysqlIngester();
+        this.register(ingester);
+        return ingester;
+      }
+      default:
+        return undefined;
+    }
   }
 }
 

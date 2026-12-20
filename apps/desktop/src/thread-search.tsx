@@ -22,10 +22,10 @@ export function ThreadSearchBar({
   onClose,
 }: ThreadSearchBarProps) {
   return (
-    <div className="thread-search-bar" data-testid="thread-search-bar">
+    <div className="sticky top-0 z-10 flex items-center gap-1.5 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-1.5" data-testid="thread-search-bar">
       <input
         ref={inputRef}
-        className="thread-search-bar__input"
+        className="flex-1 border border-[var(--line)] rounded-md bg-[var(--main)] px-2 py-1 text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
         type="text"
         placeholder="Search thread..."
         value={query}
@@ -44,10 +44,10 @@ export function ThreadSearchBar({
           }
         }}
       />
-      <span className="thread-search-bar__count">
+      <span className="min-w-[72px] text-center text-xs text-[var(--muted)]">
         {query ? (matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : "0 results") : ""}
       </span>
-      <div className="thread-search-bar__actions">
+      <div className="flex gap-0.5">
         <button
           aria-label="Previous match"
           className="icon-button"

@@ -7,6 +7,7 @@ import {
   THINKING_OPTIONS,
   type ComposerModelOption,
 } from "./composer-commands";
+import { cn } from "@/lib/utils";
 
 interface ModelSelectorProps {
   readonly runtime: RuntimeSnapshot | undefined;
@@ -76,12 +77,17 @@ export function ModelSelector({
     return null;
   }
 
+  const dropdownClass = cn(
+    "absolute left-0 z-10 min-w-[280px] max-h-[320px] overflow-y-auto rounded-xl border border-[#d7dce8] bg-white p-1 shadow-[0_16px_40px_rgba(20,27,45,0.18)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.4)]",
+    dropdownPlacement === "below" ? "top-full mt-1" : "bottom-full mb-1",
+  );
+
   return (
-    <span className="model-selector" ref={containerRef}>
+    <span className="relative inline" ref={containerRef}>
       {shouldRenderModelControl ? (
-        <span className="model-selector__anchor">
+        <span className="relative inline">
           <button
-            className="model-selector__badge"
+            className="cursor-pointer rounded px-1 py-px text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--muted-strong)] disabled:cursor-default disabled:hover:bg-transparent"
             type="button"
             disabled={disabled}
             onClick={() => setOpen(open === "model" ? "none" : "model")}
@@ -89,18 +95,18 @@ export function ModelSelector({
             {modelBadgeLabel}
           </button>
           {open === "model" ? (
-            <div
-              className={`model-selector__dropdown ${dropdownPlacement === "below" ? "model-selector__dropdown--below" : ""}`}
-              onWheel={(event) => event.stopPropagation()}
-            >
+            <div className={dropdownClass} onWheel={(event) => event.stopPropagation()}>
               {groupedModels.map((group) => (
                 <div key={group.provider}>
-                  <div className="model-selector__group-title">{group.provider}</div>
+                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">{group.provider}</div>
                   {group.items.map((option) => {
                     const isActive = option.providerId === provider && option.modelId === modelId;
                     return (
                       <button
-                        className={`model-selector__item${isActive ? " model-selector__item--active" : ""}`}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-md border-none bg-none px-2.5 py-1.5 text-left text-[13px] text-[var(--text)] transition-colors hover:bg-[var(--surface-muted)]",
+                          isActive && "font-medium text-[var(--accent)]",
+                        )}
                         key={`${option.providerId}:${option.modelId}`}
                         type="button"
                         onClick={() => {
@@ -110,24 +116,24 @@ export function ModelSelector({
                           setOpen("none");
                         }}
                       >
-                        <span className="model-selector__item-label">{option.label}</span>
-                        {isActive ? <span className="model-selector__item-meta">active</span> : null}
+                        <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{option.label}</span>
+                        {isActive ? <span className="shrink-0 text-xs text-[var(--muted)]">active</span> : null}
                       </button>
                     );
                   })}
                 </div>
               ))}
               {groupedModels.length === 0 ? (
-                <div className="model-selector__group-title">{emptyModelTitle}</div>
+                <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">{emptyModelTitle}</div>
               ) : null}
             </div>
           ) : null}
         </span>
       ) : null}
       {thinkingLevel ? (
-        <span className="model-selector__anchor">
+        <span className="relative inline">
           <button
-            className="model-selector__badge"
+            className="cursor-pointer rounded px-1 py-px text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--muted-strong)] disabled:cursor-default disabled:hover:bg-transparent"
             type="button"
             disabled={disabled}
             onClick={() => setOpen(open === "thinking" ? "none" : "thinking")}
@@ -135,16 +141,16 @@ export function ModelSelector({
             {thinkingLevel}
           </button>
           {open === "thinking" ? (
-            <div
-              className={`model-selector__dropdown ${dropdownPlacement === "below" ? "model-selector__dropdown--below" : ""}`}
-              onWheel={(event) => event.stopPropagation()}
-            >
-              <div className="model-selector__group-title">Thinking Level</div>
+            <div className={dropdownClass} onWheel={(event) => event.stopPropagation()}>
+              <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">Thinking Level</div>
               {THINKING_OPTIONS.map((option) => {
                 const isActive = option.value === thinkingLevel;
                 return (
                   <button
-                    className={`model-selector__item${isActive ? " model-selector__item--active" : ""}`}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-md border-none bg-none px-2.5 py-1.5 text-left text-[13px] text-[var(--text)] transition-colors hover:bg-[var(--surface-muted)]",
+                      isActive && "font-medium text-[var(--accent)]",
+                    )}
                     key={option.value}
                     type="button"
                     onClick={() => {
@@ -154,8 +160,8 @@ export function ModelSelector({
                       setOpen("none");
                     }}
                   >
-                    <span className="model-selector__item-label">{option.label}</span>
-                    <span className="model-selector__item-meta">{option.description}</span>
+                    <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{option.label}</span>
+                    <span className="shrink-0 text-xs text-[var(--muted)]">{option.description}</span>
                   </button>
                 );
               })}

@@ -35,6 +35,17 @@ test("toggles and persists the primary sidebar from the button and keyboard shor
 
     const toggle = window.getByTestId("sidebar-toggle");
     await expect(toggle).toBeVisible();
+    const platform = await window.evaluate(() => window.piApp?.platform);
+    if (platform !== "darwin") {
+      const titleBox = await window.locator(".topbar__title").boundingBox();
+      const actionsBox = await window.locator(".topbar__actions").boundingBox();
+      const controlsBox = await window.locator(".window-controls").boundingBox();
+      expect(titleBox).not.toBeNull();
+      expect(actionsBox).not.toBeNull();
+      expect(controlsBox).not.toBeNull();
+      expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeLessThanOrEqual((actionsBox?.x ?? 0) + 1);
+      expect((actionsBox?.x ?? 0) + (actionsBox?.width ?? 0)).toBeLessThanOrEqual((controlsBox?.x ?? 0) + 1);
+    }
     await expect(window.locator(".sidebar")).toBeVisible();
     const expandedMainBox = await window.locator(".main").boundingBox();
     expect(expandedMainBox).not.toBeNull();

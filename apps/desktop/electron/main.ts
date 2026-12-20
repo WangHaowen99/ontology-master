@@ -130,8 +130,13 @@ function createWindow(): BrowserWindow {
     minWidth: 1200,
     minHeight: 760,
     backgroundColor: "#f3f4f8",
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 18, y: 18 },
+    ...(process.platform === "darwin"
+      ? ({
+          titleBarStyle: "hiddenInset",
+          trafficLightPosition: { x: 18, y: 18 },
+        } as const)
+      : ({ frame: false } as const)),
+    autoHideMenuBar: true,
     show: false,
     icon: appIcon,
     webPreferences: {
@@ -143,6 +148,10 @@ function createWindow(): BrowserWindow {
       backgroundThrottling: !backgroundTestMode,
     },
   });
+
+  if (process.platform !== "darwin") {
+    window.removeMenu();
+  }
 
   window.once("ready-to-show", () => {
     if (!backgroundTestMode) {
@@ -293,12 +302,12 @@ async function pickWorkspaceViaDialog(): Promise<DesktopAppState> {
   if (!nextState.selectedWorkspaceId) {
     return nextState;
   }
-  const newThreadState =
-    nextState.activeView === "new-thread" ? nextState : await store.setActiveView("new-thread");
+  const projectState =
+    nextState.activeView === "data-import" ? nextState : await store.setActiveView("data-import");
   if (window) {
     window.webContents.send(desktopIpc.workspacePicked, nextState.selectedWorkspaceId);
   }
-  return newThreadState;
+  return projectState;
 }
 
 async function runManualUpdateCheck(): Promise<void> {
@@ -340,6 +349,7 @@ async function runManualUpdateCheck(): Promise<void> {
 
 function installApplicationMenu(): void {
   if (process.platform !== "darwin") {
+    Menu.setApplicationMenu(null);
     return;
   }
 
@@ -521,6 +531,18 @@ app.whenReady().then(async () => {
   ipcMain.handle(desktopIpc.ontologySelectSources, (_event, ids: readonly string[]) =>
     store.ontologyWorkbench.selectSources(ids),
   );
+  ipcMain.handle(desktopIpc.ontologyRunPrecheck, () =>
+    store.ontologyWorkbench.runDataPrecheck(),
+  );
+  ipcMain.handle(desktopIpc.ontologySelectModelingDirections, (_event, ids: readonly string[]) =>
+    store.ontologyWorkbench.selectModelingDirections(ids),
+  );
+  ipcMain.handle(desktopIpc.ontologyStartInterview, () =>
+    store.ontologyWorkbench.startInterview(),
+  );
+  ipcMain.handle(desktopIpc.ontologySubmitInterviewAnswer, (_event, questionId: string, selectedOptionIds: readonly string[], note?: string) =>
+    store.ontologyWorkbench.submitInterviewAnswer(questionId, selectedOptionIds, note),
+  );
   ipcMain.handle(desktopIpc.ontologySendMessage, (_event, text: string) =>
     store.ontologyWorkbench.sendModelingMessage(text),
   );
@@ -538,6 +560,9 @@ app.whenReady().then(async () => {
   );
   ipcMain.handle(desktopIpc.ontologyValidate, () => store.ontologyWorkbench.validate());
   ipcMain.handle(desktopIpc.ontologyRunReasoner, () => store.ontologyWorkbench.runReasoner());
+  ipcMain.handle(desktopIpc.ontologyOpenDocument, (_event, documentId: string) =>
+    store.ontologyWorkbench.openDocument(documentId),
+  );
   ipcMain.handle(desktopIpc.selectedTranscriptRequest, () => store.getSelectedTranscript());
   ipcMain.handle(desktopIpc.addWorkspacePath, (_event, workspacePath: string) => store.addWorkspace(workspacePath));
   ipcMain.handle(desktopIpc.pickWorkspace, () => pickWorkspaceViaDialog());
@@ -597,8 +622,10 @@ app.whenReady().then(async () => {
   ipcMain.handle(desktopIpc.logoutProvider, (_event, workspaceId: string, providerId: string) =>
     store.logoutProvider(workspaceId, providerId),
   );
-  ipcMain.handle(desktopIpc.setProviderApiKey, (_event, workspaceId: string, providerId: string, apiKey: string) =>
-    store.setProviderApiKey(workspaceId, providerId, apiKey),
+  ipcMain.handle(
+    desktopIpc.setProviderApiKey,
+    (_event, workspaceId: string, providerId: string, apiKey: string, baseUrl?: string) =>
+      store.setProviderApiKey(workspaceId, providerId, apiKey, baseUrl),
   );
   ipcMain.handle(desktopIpc.setProviderBaseUrl, (_event, workspaceId: string, providerId: string, baseUrl: string) =>
     store.setProviderBaseUrl(workspaceId, providerId, baseUrl),
@@ -759,6 +786,9 @@ app.whenReady().then(async () => {
     }
     await stageFile(workspacePath, filePath);
   });
+  ipcMain.handle(desktopIpc.minimizeWindow, (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize();
+  });
   ipcMain.handle(desktopIpc.toggleWindowMaximize, (event) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window) {
@@ -771,6 +801,9 @@ app.whenReady().then(async () => {
     }
 
     window.maximize();
+  });
+  ipcMain.handle(desktopIpc.closeWindow, (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close();
   });
 
   mainWindow = createWindow();

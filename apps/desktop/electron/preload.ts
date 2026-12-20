@@ -175,8 +175,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.loginProvider, workspaceId, providerId) as Promise<DesktopAppState>,
   logoutProvider: (workspaceId: string, providerId: string) =>
     ipcRenderer.invoke(desktopIpc.logoutProvider, workspaceId, providerId) as Promise<DesktopAppState>,
-  setProviderApiKey: (workspaceId: string, providerId: string, apiKey: string) =>
-    ipcRenderer.invoke(desktopIpc.setProviderApiKey, workspaceId, providerId, apiKey) as Promise<DesktopAppState>,
+  setProviderApiKey: (workspaceId: string, providerId: string, apiKey: string, baseUrl?: string) =>
+    ipcRenderer.invoke(desktopIpc.setProviderApiKey, workspaceId, providerId, apiKey, baseUrl) as Promise<DesktopAppState>,
   setProviderBaseUrl: (workspaceId: string, providerId: string, baseUrl: string) =>
     ipcRenderer.invoke(desktopIpc.setProviderBaseUrl, workspaceId, providerId, baseUrl) as Promise<DesktopAppState>,
   setEnableSkillCommands: (workspaceId: string, enabled: boolean) =>
@@ -265,7 +265,9 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.getFileDiff, workspaceId, filePath) as Promise<string>,
   stageFile: (workspaceId: string, filePath: string) =>
     ipcRenderer.invoke(desktopIpc.stageFile, workspaceId, filePath) as Promise<void>,
+  minimizeWindow: () => ipcRenderer.invoke(desktopIpc.minimizeWindow) as Promise<void>,
   toggleWindowMaximize: () => ipcRenderer.invoke(desktopIpc.toggleWindowMaximize) as Promise<void>,
+  closeWindow: () => ipcRenderer.invoke(desktopIpc.closeWindow) as Promise<void>,
   openExternal: (url: string) => ipcRenderer.invoke(desktopIpc.openExternal, url) as Promise<void>,
   ontologyImportFiles: (files: readonly OntologyImportFileInput[]) =>
     ipcRenderer.invoke(desktopIpc.ontologyImportFiles, files) as Promise<OntologyWorkbenchState>,
@@ -275,6 +277,14 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.ontologyRemoveSource, id) as Promise<OntologyWorkbenchState>,
   ontologySelectSources: (ids: readonly string[]) =>
     ipcRenderer.invoke(desktopIpc.ontologySelectSources, ids) as Promise<OntologyWorkbenchState>,
+  ontologyRunPrecheck: () =>
+    ipcRenderer.invoke(desktopIpc.ontologyRunPrecheck) as Promise<OntologyWorkbenchState>,
+  ontologySelectModelingDirections: (ids: readonly string[]) =>
+    ipcRenderer.invoke(desktopIpc.ontologySelectModelingDirections, ids) as Promise<OntologyWorkbenchState>,
+  ontologyStartInterview: () =>
+    ipcRenderer.invoke(desktopIpc.ontologyStartInterview) as Promise<OntologyWorkbenchState>,
+  ontologySubmitInterviewAnswer: (questionId: string, selectedOptionIds: readonly string[], note?: string) =>
+    ipcRenderer.invoke(desktopIpc.ontologySubmitInterviewAnswer, questionId, selectedOptionIds, note) as Promise<OntologyWorkbenchState>,
   ontologySendMessage: (text: string) =>
     ipcRenderer.invoke(desktopIpc.ontologySendMessage, text) as Promise<OntologyWorkbenchState>,
   ontologyRunPipeline: (requirement?: string) =>
@@ -287,6 +297,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.ontologyExport, format) as Promise<OntologyWorkbenchState>,
   ontologyValidate: () => ipcRenderer.invoke(desktopIpc.ontologyValidate) as Promise<OntologyWorkbenchState>,
   ontologyRunReasoner: () => ipcRenderer.invoke(desktopIpc.ontologyRunReasoner) as Promise<OntologyWorkbenchState>,
+  ontologyOpenDocument: (documentId: string) =>
+    ipcRenderer.invoke(desktopIpc.ontologyOpenDocument, documentId) as Promise<void>,
   getThemeMode: () => ipcRenderer.invoke(desktopIpc.getThemeMode) as Promise<"system" | "light" | "dark">,
   getResolvedTheme: () => ipcRenderer.invoke(desktopIpc.getResolvedTheme) as Promise<"light" | "dark">,
   setThemeMode: (mode: "system" | "light" | "dark") =>

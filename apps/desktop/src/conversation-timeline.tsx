@@ -137,7 +137,7 @@ export function ConversationTimeline({
 
   return (
     <div
-      className="timeline-pane timeline-pane--thread"
+      className="relative flex-1 min-h-0 w-full overflow-auto"
       data-testid="timeline-pane"
       ref={assignTimelinePaneRef}
       onScroll={onTimelineScroll}
@@ -155,12 +155,12 @@ export function ConversationTimeline({
         />
       ) : null}
       {isTranscriptLoading ? (
-        <div className="timeline" data-testid="transcript">
-          <div className="timeline-empty">Loading transcript…</div>
+        <div className="grid w-full gap-3.5" data-testid="transcript">
+          <div className="py-2 pb-3 text-sm text-[var(--muted)]">Loading transcript…</div>
         </div>
       ) : transcript.length === 0 ? (
-        <div className="timeline" data-testid="transcript">
-          <div className="timeline-empty">Send a prompt to start the session.</div>
+        <div className="grid w-full gap-3.5" data-testid="transcript">
+          <div className="py-2 pb-3 text-sm text-[var(--muted)]">Send a prompt to start the session.</div>
         </div>
       ) : shouldVirtualize ? (
         <VirtualizedTranscriptList
@@ -175,7 +175,7 @@ export function ConversationTimeline({
           onViewFileInDiff={onViewFileInDiff}
         />
       ) : (
-        <div className="timeline" data-testid="transcript">
+        <div className="grid w-full gap-3.5" data-testid="transcript">
           {transcript.map((item) => (
             <MeasuredTimelineItem
               item={item}
@@ -189,7 +189,12 @@ export function ConversationTimeline({
         </div>
       )}
       {showJumpToLatest ? (
-        <button className="timeline-jump" data-testid="timeline-jump" type="button" onClick={onJumpToLatest}>
+        <button
+          className="sticky bottom-3 mx-auto mt-4 block rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-strong)] shadow-[0_6px_18px_rgba(20,27,45,0.08)] transition-colors hover:bg-[var(--surface-muted)]"
+          data-testid="timeline-jump"
+          type="button"
+          onClick={onJumpToLatest}
+        >
           New activity below
         </button>
       ) : null}
@@ -276,14 +281,14 @@ function VirtualizedTranscriptList({
   const endIndex = findEndIndex(rowOffsets, endOffset);
 
   return (
-    <div className="timeline timeline--virtualized" data-testid="transcript" style={{ height: `${totalHeight}px` }}>
+    <div className="relative block w-full" data-testid="transcript" style={{ height: `${totalHeight}px` }}>
       {transcript.slice(startIndex, endIndex).map((item, offsetIndex) => {
         const index = startIndex + offsetIndex;
         return (
           <MeasuredTimelineItem
             item={item}
             key={item.id}
-            className="timeline__virtual-row"
+            className="absolute left-0 top-0 w-full"
             top={rowOffsets[index] ?? 0}
             onHeightChange={onHeightChange}
             expandedToolCallIds={expandedToolCallIds}

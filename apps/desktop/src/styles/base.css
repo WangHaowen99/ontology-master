@@ -1,5 +1,33 @@
+/*
+ * Design tokens — dual variable system
+ *
+ * Legacy pi-gui names (--surface, --text, --muted, etc.) keep existing CSS working.
+ * shadcn names (--sh-background, --sh-foreground, etc.) power Tailwind utility classes.
+ * The --sh- prefix avoids conflict with pi-gui's --muted (text color) vs shadcn's --muted (bg).
+ */
+
 :root {
   color-scheme: light;
+
+  /* ── Fonts ── */
+  --font-ui:
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Segoe UI",
+    sans-serif;
+  --font-mono:
+    ui-monospace,
+    "SF Mono",
+    "Cascadia Code",
+    "Consolas",
+    monospace;
+
+  /* ── Radius ── */
+  --radius: 0.5625rem; /* 9px */
+
+  /* ── Legacy pi-gui variables (used by sidebar.css, main.css, ontology.css) ── */
   --window: #e8eaed;
   --sidebar: #f3f3f3;
   --main: #ffffff;
@@ -19,19 +47,6 @@
   --accent: #007acc;
   --error: #c45666;
   --error-ink: #8f3040;
-  --font-ui:
-    ui-sans-serif,
-    -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Text",
-    "Segoe UI",
-    sans-serif;
-  --font-mono:
-    ui-monospace,
-    "SF Mono",
-    "Cascadia Code",
-    "Consolas",
-    monospace;
   --border: var(--line);
   --ink: var(--text);
   --ink-strong: var(--text-strong);
@@ -43,10 +58,33 @@
   --button-primary-disabled-bg: #b7becc;
   --button-primary-disabled-border: #b7becc;
   --button-primary-disabled-ink: #ffffff;
+
+  /* ── shadcn/ui variables (used by Tailwind, --sh- prefix to avoid conflicts) ── */
+  --sh-background: 220 11% 92%;        /* #e8eaed */
+  --sh-foreground: 0 0% 12%;           /* #1f1f1f */
+  --sh-card: 0 0% 100%;                /* #ffffff */
+  --sh-card-foreground: 0 0% 12%;      /* #1f1f1f */
+  --sh-popover: 0 0% 100%;             /* #ffffff */
+  --sh-popover-foreground: 0 0% 12%;     /* #1f1f1f */
+  --sh-primary: 0 0% 12%;              /* #1f1f1f (dark buttons) */
+  --sh-primary-foreground: 0 0% 100%;  /* white text on dark buttons */
+  --sh-secondary: 0 0% 95%;            /* #f3f3f3 (subtle backgrounds) */
+  --sh-secondary-foreground: 0 0% 31%; /* #4f4f4f */
+  --sh-muted: 0 0% 95%;               /* #f3f3f3 (muted backgrounds) */
+  --sh-muted-foreground: 0 0% 44%;    /* #6f6f6f (muted text) */
+  --sh-accent: 240 5% 96%;            /* light gray accent bg */
+  --sh-accent-foreground: 0 0% 12%;   /* #1f1f1f */
+  --sh-destructive: 350 46% 55%;      /* #c45666 */
+  --sh-destructive-foreground: 0 0% 100%;
+  --sh-border: 0 0% 84%;              /* #d7d7d7 */
+  --sh-input: 0 0% 84%;               /* #d7d7d7 */
+  --sh-ring: 204 100% 40%;            /* #007acc */
 }
 
 :root.dark {
   color-scheme: dark;
+
+  /* ── Legacy pi-gui variables (dark) ── */
   --window: #1e1e1e;
   --sidebar: #252526;
   --main: #1e1e1e;
@@ -77,7 +115,30 @@
   --button-primary-disabled-bg: #5f636b;
   --button-primary-disabled-border: #5f636b;
   --button-primary-disabled-ink: #f4f4f5;
+
+  /* ── shadcn/ui variables (dark) ── */
+  --sh-background: 0 0% 12%;           /* #1e1e1e */
+  --sh-foreground: 0 0% 95%;           /* #f3f3f3 */
+  --sh-card: 0 0% 15%;                 /* #252526 */
+  --sh-card-foreground: 0 0% 95%;      /* #f3f3f3 */
+  --sh-popover: 0 0% 15%;              /* #252526 */
+  --sh-popover-foreground: 0 0% 95%;     /* #f3f3f3 */
+  --sh-primary: 0 0% 96%;              /* #f4f4f5 (light buttons in dark) */
+  --sh-primary-foreground: 220 20% 14%; /* #1f2638 */
+  --sh-secondary: 0 0% 18%;            /* #2d2d2d */
+  --sh-secondary-foreground: 0 0% 72%; /* #b8b8b8 */
+  --sh-muted: 0 0% 18%;               /* #2d2d2d */
+  --sh-muted-foreground: 0 0% 59%;    /* #969696 */
+  --sh-accent: 0 0% 18%;              /* dark accent bg */
+  --sh-accent-foreground: 0 0% 95%;   /* #f3f3f3 */
+  --sh-destructive: 350 72% 60%;      /* #e05467 */
+  --sh-destructive-foreground: 0 0% 100%;
+  --sh-border: 0 0% 24%;              /* #3c3c3c */
+  --sh-input: 0 0% 24%;               /* #3c3c3c */
+  --sh-ring: 204 100% 40%;            /* #007acc */
 }
+
+/* ── Global resets ── */
 
 * {
   box-sizing: border-box;
@@ -115,6 +176,20 @@ button {
 svg {
   width: 16px;
   height: 16px;
+}
+
+/* ── Shared utility classes (will be replaced by Tailwind) ── */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .loading-card {

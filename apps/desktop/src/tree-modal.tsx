@@ -6,6 +6,7 @@ import type {
   SessionTreeSnapshot,
 } from "@pi-gui/session-driver/types";
 import { ChevronDownIcon, ChevronRightIcon } from "./icons";
+import { cn } from "@/lib/utils";
 
 interface TreeModalProps {
   readonly tree?: SessionTreeSnapshot;
@@ -241,7 +242,7 @@ export function TreeModal({
 
   return (
     <div
-      className="tree-modal-backdrop"
+      className="fixed inset-0 z-[34] grid place-items-center bg-[rgba(24,31,44,0.3)] p-6 backdrop-blur-[10px]"
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget || step !== "select" || submitting) {
           return;
@@ -251,21 +252,21 @@ export function TreeModal({
     >
       <div
         aria-modal="true"
-        className="tree-modal"
+        className="grid w-full min-w-0 max-w-[860px] max-h-[min(760px,calc(100vh-48px))] gap-4 overflow-hidden rounded-3xl border border-[#dfe4ee] bg-white p-[22px] shadow-[0_28px_80px_rgba(22,29,41,0.18)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:shadow-[0_28px_80px_rgba(0,0,0,0.46)]"
         data-testid="tree-modal"
         ref={dialogRef}
         role="dialog"
         tabIndex={-1}
         onKeyDown={handleKeyDown}
       >
-        <div className="tree-modal__header">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="tree-modal__eyebrow">会话树</div>
-            <h2 className="tree-modal__title">{step === "summary" ? "切换分支" : "浏览分支"}</h2>
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted-soft)]">会话树</div>
+            <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[var(--text-strong)]">{step === "summary" ? "切换分支" : "浏览分支"}</h2>
           </div>
           <button
             aria-label="关闭会话树"
-            className="tree-modal__close"
+            className="grid h-9 w-9 place-items-center rounded-full border-none bg-[#f2f5fb] text-[22px] font-[inherit] text-[var(--muted-strong)] transition-colors hover:bg-[#e8edf6] hover:text-[var(--text-strong)] disabled:hover:bg-[#f2f5fb] dark:bg-[var(--surface-muted)] dark:text-[var(--muted-strong)] dark:hover:bg-white/[0.08]"
             disabled={submitting}
             type="button"
             onClick={() => {
@@ -281,24 +282,24 @@ export function TreeModal({
         </div>
 
         {error ? (
-          <div className="tree-modal__error error-banner" data-testid="tree-modal-error">
+          <div className="mb-[-2px] rounded-lg border border-[rgba(196,86,102,0.25)] bg-[rgba(196,86,102,0.06)] px-3 py-2 text-sm text-[var(--error-ink)]" data-testid="tree-modal-error">
             {error}
           </div>
         ) : null}
 
         {loading ? (
-          <div className="tree-modal__loading" data-testid="tree-modal-loading">
+          <div className="py-7 px-4 text-center text-sm text-[var(--muted-strong)]" data-testid="tree-modal-loading">
             正在加载会话树…
           </div>
         ) : null}
 
         {!loading && tree && step === "select" ? (
           <>
-            <div className="tree-modal__search-row">
+            <div className="grid gap-2.5">
               <input
                 autoFocus
                 aria-label="搜索会话树"
-                className="tree-modal__search"
+                className="w-full rounded-[14px] border border-[#d9e0ec] bg-[#f8fafc] px-3.5 py-3 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
                 data-testid="tree-modal-search"
                 placeholder="搜索可见的会话树条目"
                 ref={searchRef}
@@ -308,7 +309,7 @@ export function TreeModal({
                   setSearch(event.target.value);
                 }}
               />
-              <div className="tree-modal__meta">
+              <div className="text-[13px] leading-[1.6] text-[var(--muted-strong)]">
                 {searching
                   ? "搜索会展开匹配的分支。"
                   : currentLeafId
@@ -317,21 +318,24 @@ export function TreeModal({
               </div>
             </div>
 
-            <div className="tree-modal__list" data-testid="tree-modal-list" ref={setListElement}>
+            <div className="grid min-h-[320px] max-h-[min(420px,54vh)] gap-0.5 overflow-auto rounded-[18px] border border-[#e3e9f2] bg-[linear-gradient(180deg,#fbfcfe_0%,#f6f8fb_100%)] p-3 dark:border-[var(--line)] dark:bg-[linear-gradient(180deg,rgba(37,38,41,0.98)_0%,rgba(31,32,35,1)_100%)]" data-testid="tree-modal-list" ref={setListElement}>
               {displayRows.length === 0 ? (
-                <div className="tree-modal__empty">没有匹配的节点。</div>
+                <div className="py-7 px-4 text-center text-sm text-[var(--muted-strong)]">没有匹配的节点。</div>
               ) : (
                 displayRows.map((row) => {
                   const isSelected = row.node.id === selectedId;
                   const isCurrentLeaf = row.node.id === currentLeafId;
                   return (
                     <div
-                      className={`tree-row ${isSelected ? "tree-row--selected" : ""} ${isCurrentLeaf ? "tree-row--active" : ""}`}
+                      className="flex items-stretch gap-1"
                       key={row.node.id}
                     >
                       <button
                         aria-label={row.expanded ? "折叠分支" : "展开分支"}
-                        className={`tree-row__toggle ${row.hasChildren ? "" : "tree-row__toggle--hidden"}`}
+                        className={cn(
+                          "inline-flex h-auto min-h-[28px] w-[18px] shrink-0 items-center justify-center rounded-lg border-none bg-transparent text-[var(--muted-soft)] transition-colors hover:bg-[rgba(18,25,38,0.06)] hover:text-[var(--text-strong)] dark:hover:bg-white/[0.08]",
+                          !row.hasChildren && "invisible",
+                        )}
                         disabled={searching || !row.hasChildren}
                         tabIndex={-1}
                         type="button"
@@ -340,7 +344,13 @@ export function TreeModal({
                         {row.hasChildren ? row.expanded ? <ChevronDownIcon /> : <ChevronRightIcon /> : null}
                       </button>
                       <button
-                        className="tree-row__content"
+                        className={cn(
+                          "block min-w-0 flex-1 rounded-[10px] border border-transparent bg-transparent px-1.5 py-[3px] text-left font-[inherit] text-inherit transition-colors",
+                          "hover:bg-[rgba(18,25,38,0.04)] hover:border-[rgba(162,177,201,0.4)] dark:hover:bg-white/[0.04] dark:hover:border-white/[0.12]",
+                          "focus-visible:outline-none focus-visible:border-[rgba(20,95,255,0.4)] focus-visible:shadow-[0_0_0_3px_rgba(20,95,255,0.12)] dark:focus-visible:border-[rgba(124,157,250,0.4)] dark:focus-visible:shadow-[0_0_0_3px_rgba(124,157,250,0.16)]",
+                          isSelected && "bg-[rgba(20,95,255,0.14)] border-[rgba(20,95,255,0.34)] shadow-[inset_3px_0_0_rgba(20,95,255,0.9)] dark:bg-[rgba(124,157,250,0.16)] dark:border-[rgba(124,157,250,0.32)] dark:shadow-[inset_3px_0_0_rgba(124,157,250,0.95)]",
+                          isCurrentLeaf && !isSelected && "border-transparent",
+                        )}
                         data-tree-selected={isSelected ? "true" : undefined}
                         data-testid={`tree-row-${row.node.id}`}
                         title={buildTreeRowLine(row, currentLeafId)}
@@ -357,7 +367,12 @@ export function TreeModal({
                           }
                         }}
                       >
-                        <span className="tree-row__line">{buildTreeRowLine(row, currentLeafId)}</span>
+                        <span className={cn(
+                          "block font-mono text-xs leading-[1.55] whitespace-pre-wrap break-words text-[var(--muted-strong)] dark:text-[var(--text-strong)]",
+                          isSelected && "font-semibold text-[var(--text-strong)]",
+                        )}>
+                          {buildTreeRowLine(row, currentLeafId)}
+                        </span>
                       </button>
                     </div>
                   );
@@ -365,11 +380,11 @@ export function TreeModal({
               )}
             </div>
 
-            <div className="tree-modal__footer">
-              <div className="tree-modal__hint">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-[13px] leading-[1.6] text-[var(--muted-strong)]">
                 选择用户提示会在输入框中重新打开；选择其他节点会直接跳转。
               </div>
-              <div className="tree-modal__actions">
+              <div className="flex shrink-0 gap-2">
                 <button className="button button--secondary" type="button" onClick={onClose}>
                   取消
                 </button>
@@ -387,34 +402,43 @@ export function TreeModal({
         ) : null}
 
         {!loading && tree && step === "summary" ? (
-          <div className="tree-modal__summary-step" data-testid="tree-summary-step">
-            <div className="tree-modal__summary-copy">
+          <div className="grid gap-4" data-testid="tree-summary-step">
+            <div className="text-[13px] leading-[1.6] text-[var(--muted-strong)]">
               你将离开当前分支。请选择 pi 是否需要在切换前总结被放弃的路径。
             </div>
-            <div className="tree-summary-options">
+            <div className="grid gap-2.5">
               <button
-                className={`tree-summary-option ${summaryMode === "none" ? "tree-summary-option--selected" : ""}`}
+                className={cn(
+                  "grid gap-1 rounded-2xl border border-[#dfe5f0] bg-[#f8fafc] px-[15px] py-3.5 text-left font-[inherit] transition-colors hover:border-[#cbd5e4] hover:bg-[#f2f6fb] dark:border-[var(--line)] dark:bg-[var(--surface-muted)] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.06]",
+                  summaryMode === "none" && "border-[rgba(20,95,255,0.32)] bg-[rgba(20,95,255,0.08)] dark:border-[rgba(124,157,250,0.32)] dark:bg-[rgba(124,157,250,0.12)]",
+                )}
                 type="button"
                 onClick={() => setSummaryMode("none")}
               >
-                <span className="tree-summary-option__title">不总结</span>
-                <span className="tree-summary-option__description">不生成分支总结，立即跳转。</span>
+                <span className="text-sm font-semibold text-[var(--text-strong)]">不总结</span>
+                <span className="text-[13px] leading-[1.55] text-[var(--muted-strong)]">不生成分支总结，立即跳转。</span>
               </button>
               <button
-                className={`tree-summary-option ${summaryMode === "summary" ? "tree-summary-option--selected" : ""}`}
+                className={cn(
+                  "grid gap-1 rounded-2xl border border-[#dfe5f0] bg-[#f8fafc] px-[15px] py-3.5 text-left font-[inherit] transition-colors hover:border-[#cbd5e4] hover:bg-[#f2f6fb] dark:border-[var(--line)] dark:bg-[var(--surface-muted)] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.06]",
+                  summaryMode === "summary" && "border-[rgba(20,95,255,0.32)] bg-[rgba(20,95,255,0.08)] dark:border-[rgba(124,157,250,0.32)] dark:bg-[rgba(124,157,250,0.12)]",
+                )}
                 type="button"
                 onClick={() => setSummaryMode("summary")}
               >
-                <span className="tree-summary-option__title">总结</span>
-                <span className="tree-summary-option__description">切换前生成分支总结。</span>
+                <span className="text-sm font-semibold text-[var(--text-strong)]">总结</span>
+                <span className="text-[13px] leading-[1.55] text-[var(--muted-strong)]">切换前生成分支总结。</span>
               </button>
               <button
-                className={`tree-summary-option ${summaryMode === "custom" ? "tree-summary-option--selected" : ""}`}
+                className={cn(
+                  "grid gap-1 rounded-2xl border border-[#dfe5f0] bg-[#f8fafc] px-[15px] py-3.5 text-left font-[inherit] transition-colors hover:border-[#cbd5e4] hover:bg-[#f2f6fb] dark:border-[var(--line)] dark:bg-[var(--surface-muted)] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.06]",
+                  summaryMode === "custom" && "border-[rgba(20,95,255,0.32)] bg-[rgba(20,95,255,0.08)] dark:border-[rgba(124,157,250,0.32)] dark:bg-[rgba(124,157,250,0.12)]",
+                )}
                 type="button"
                 onClick={() => setSummaryMode("custom")}
               >
-                <span className="tree-summary-option__title">用自定义提示总结</span>
-                <span className="tree-summary-option__description">为总结提供额外说明。</span>
+                <span className="text-sm font-semibold text-[var(--text-strong)]">用自定义提示总结</span>
+                <span className="text-[13px] leading-[1.55] text-[var(--muted-strong)]">为总结提供额外说明。</span>
               </button>
             </div>
 
@@ -422,7 +446,7 @@ export function TreeModal({
               <textarea
                 autoFocus
                 aria-label="自定义总结说明"
-                className="tree-modal__custom-instructions"
+                className="min-h-[120px] rounded-2xl border border-[#d9e0ec] bg-white px-3.5 py-3 font-[inherit] text-[var(--text-strong)] resize-y dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
                 placeholder="聚焦决策、变更文件和未解决风险。"
                 ref={customInstructionsRef}
                 value={customInstructions}
@@ -430,15 +454,15 @@ export function TreeModal({
               />
             ) : null}
 
-            <div className="tree-modal__footer">
-              <div className="tree-modal__hint">
+            <div className="flex items-center justify-between gap-3 max-[980px]:flex-col max-[980px]:items-stretch">
+              <div className="text-[13px] leading-[1.6] text-[var(--muted-strong)]">
                 {submitting
                   ? "正在切换分支…"
                   : summaryMode === "none"
                     ? "当前分支会保持原样。"
                     : "总结会附加到你切换过去的分支。"}
               </div>
-              <div className="tree-modal__actions">
+              <div className="flex shrink-0 gap-2">
                 <button
                   className="button button--secondary"
                   disabled={submitting}

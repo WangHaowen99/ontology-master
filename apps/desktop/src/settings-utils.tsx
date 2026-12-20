@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { RuntimeSettingsSnapshot, RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
+import { cn } from "@/lib/utils";
 
 export type SettingsSection = "appearance" | "general" | "providers" | "models" | "notifications";
 
@@ -11,7 +12,12 @@ export const THINKING_LEVELS: NonNullable<RuntimeSettingsSnapshot["defaultThinki
 ];
 
 export function settingsPill(active: boolean): string {
-  return `settings-pill${active ? " settings-pill--active" : ""}`;
+  return cn(
+    "rounded-full border px-3 py-2 text-[13px] font-semibold",
+    active
+      ? "border-[#c3cad9] bg-[#eef1f8] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
+      : "border-[#dfe4ee] bg-white text-[var(--muted-strong)] hover:border-[#c3cad9] dark:border-[var(--line)] dark:bg-[var(--surface)]",
+  );
 }
 
 export function labelForThinking(level: NonNullable<RuntimeSettingsSnapshot["defaultThinkingLevel"]>): string {
@@ -86,6 +92,9 @@ export function filterModels(
 
 /* ── Layout components ────────────────────────────────── */
 
+const textInputClasses =
+  "w-full min-w-0 max-w-[420px] min-h-[40px] rounded-xl border border-[#d9e0ec] bg-white px-3 py-2.5 font-[inherit] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-[var(--surface)]";
+
 export function SettingsGroup({
   title,
   description,
@@ -96,10 +105,12 @@ export function SettingsGroup({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="settings-section">
-      {title ? <h3 className="settings-section__title">{title}</h3> : null}
-      {description ? <p className="settings-section__description">{description}</p> : null}
-      <div className="settings-group">{children}</div>
+    <div className="grid gap-2">
+      {title ? <h3 className="text-base font-semibold text-inherit">{title}</h3> : null}
+      {description ? <p className="text-[13px] text-[var(--muted-soft)]">{description}</p> : null}
+      <div className="overflow-hidden rounded-[18px] border border-[#dfe4ee] bg-white dark:border-[var(--line)] dark:bg-[var(--surface)] [&>[class]]:border-t [&>[class]]:border-[#edf0f6] dark:[&>[class]]:border-[var(--line)] [&>:first-child]:border-t-0 [&>:first-child]:rounded-t-[18px] [&>:last-child]:rounded-b-[18px]">
+        {children}
+      </div>
     </div>
   );
 }
@@ -114,24 +125,24 @@ export function SettingsRow({
   readonly children?: ReactNode;
 }) {
   return (
-    <div className="settings-row">
-      <div className="settings-row__label">
-        <div className="settings-row__title">{title}</div>
-        {description ? <div className="settings-row__description">{description}</div> : null}
+    <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">{title}</div>
+        {description ? <div className="text-[13px] leading-[1.4] text-[var(--muted-soft)]">{description}</div> : null}
       </div>
-      {children ? <div className="settings-row__control">{children}</div> : null}
+      {children ? <div className="shrink-0">{children}</div> : null}
     </div>
   );
 }
 
 export function SettingsInfoRow({ label, value }: { readonly label: string; readonly value: string }) {
   return (
-    <div className="settings-row">
-      <div className="settings-row__label">
-        <div className="settings-row__title">{label}</div>
+    <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">{label}</div>
       </div>
-      <div className="settings-row__control">
-        <span className="settings-row__value">{value}</span>
+      <div className="shrink-0">
+        <span className="text-[13px] text-[var(--muted-soft)]">{value}</span>
       </div>
     </div>
   );
@@ -150,12 +161,12 @@ export function ProviderRow({
 }) {
   const action = resolveProviderAction(provider, onLoginProvider, onLogoutProvider, onConfigureApiKey);
   return (
-    <div className="settings-row">
-      <div className="settings-row__label">
-        <div className="settings-row__title">{provider.name}</div>
-        <div className="settings-row__description">{describeProviderStatus(provider)}</div>
+    <div className="flex items-center justify-between gap-6 px-[18px] py-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">{provider.name}</div>
+        <div className="text-[13px] leading-[1.4] text-[var(--muted-soft)]">{describeProviderStatus(provider)}</div>
       </div>
-      <div className="settings-row__control">
+      <div className="shrink-0">
         <button
           className="button button--secondary"
           disabled={action.disabled}

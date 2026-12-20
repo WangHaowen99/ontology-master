@@ -22,6 +22,9 @@ export interface OntologyUiState {
   readonly modelingStatus: OntologyWorkbenchState["modelingStatus"];
   readonly activePhase: OntologyWorkbenchState["activePhase"];
   readonly isAgentRunning: boolean;
+  readonly precheckResult: OntologyWorkbenchState["precheckResult"];
+  readonly selectedModelingDirectionIds: readonly string[];
+  readonly interview: OntologyWorkbenchState["interview"];
   readonly exportSummary: OntologyWorkbenchState["exportSummary"];
   readonly validationResult: { ok: boolean; messages: readonly string[] } | null;
   readonly isExporting: boolean;
@@ -89,6 +92,9 @@ export function useOntologyState() {
       modelingStatus: workbenchState.modelingStatus,
       activePhase: workbenchState.activePhase,
       isAgentRunning: workbenchState.modelingStatus === "running",
+      precheckResult: workbenchState.precheckResult,
+      selectedModelingDirectionIds: workbenchState.selectedModelingDirectionIds,
+      interview: workbenchState.interview,
       exportSummary: workbenchState.exportSummary,
       validationResult: toUiValidationResult(workbenchState.validationResult),
       isExporting: workbenchState.isExporting,
@@ -125,7 +131,30 @@ export function useOntologyState() {
   }, []);
 
   const sendToModeler = useCallback((ids: readonly string[]) => {
-    void window.piApp?.ontologySelectSources(ids).then(setWorkbenchState);
+    void window.piApp?.ontologySelectSources(ids)
+      .then(setWorkbenchState)
+      .then(() => window.piApp?.ontologyRunPrecheck())
+      .then((nextState) => {
+        if (nextState) {
+          setWorkbenchState(nextState);
+        }
+      });
+  }, []);
+
+  const runPrecheck = useCallback(() => {
+    void window.piApp?.ontologyRunPrecheck().then(setWorkbenchState);
+  }, []);
+
+  const selectModelingDirections = useCallback((ids: readonly string[]) => {
+    void window.piApp?.ontologySelectModelingDirections(ids).then(setWorkbenchState);
+  }, []);
+
+  const startInterview = useCallback(() => {
+    void window.piApp?.ontologyStartInterview().then(setWorkbenchState);
+  }, []);
+
+  const submitInterviewAnswer = useCallback((questionId: string, selectedOptionIds: readonly string[], note?: string) => {
+    void window.piApp?.ontologySubmitInterviewAnswer(questionId, selectedOptionIds, note).then(setWorkbenchState);
   }, []);
 
   const sendMessage = useCallback((text: string) => {
@@ -160,6 +189,10 @@ export function useOntologyState() {
     void window.piApp?.ontologyRunReasoner().then(setWorkbenchState);
   }, []);
 
+  const openDocument = useCallback((documentId: string) => {
+    void window.piApp?.ontologyOpenDocument(documentId);
+  }, []);
+
   return {
     state,
     importFiles,
@@ -167,6 +200,10 @@ export function useOntologyState() {
     removeSource,
     selectSources,
     sendToModeler,
+    runPrecheck,
+    selectModelingDirections,
+    startInterview,
+    submitInterviewAnswer,
     sendMessage,
     runPipeline,
     createClass,
@@ -175,6 +212,7 @@ export function useOntologyState() {
     exportOntology,
     validateOntology,
     runReasoner,
+    openDocument,
   };
 }
 

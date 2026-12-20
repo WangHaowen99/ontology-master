@@ -105,7 +105,9 @@ export const desktopIpc = {
   submitComposer: "pi-gui:submit-composer",
   getSessionTree: "pi-gui:get-session-tree",
   navigateSessionTree: "pi-gui:navigate-session-tree",
+  minimizeWindow: "pi-gui:minimize-window",
   toggleWindowMaximize: "pi-gui:toggle-window-maximize",
+  closeWindow: "pi-gui:close-window",
   listWorkspaceFiles: "pi-gui:list-workspace-files",
   getChangedFiles: "pi-gui:get-changed-files",
   getFileDiff: "pi-gui:get-file-diff",
@@ -121,6 +123,10 @@ export const desktopIpc = {
   ontologyConnectDatabase: "om:connect-database",
   ontologyRemoveSource: "om:remove-source",
   ontologySelectSources: "om:select-sources",
+  ontologyRunPrecheck: "om:run-precheck",
+  ontologySelectModelingDirections: "om:select-modeling-directions",
+  ontologyStartInterview: "om:start-interview",
+  ontologySubmitInterviewAnswer: "om:submit-interview-answer",
   ontologyGetState: "om:get-state",
   ontologySendMessage: "om:send-message",
   ontologyRunPipeline: "om:run-pipeline",
@@ -129,6 +135,7 @@ export const desktopIpc = {
   ontologyExport: "om:export",
   ontologyValidate: "om:validate",
   ontologyRunReasoner: "om:run-reasoner",
+  ontologyOpenDocument: "om:open-document",
   ontologyStateChanged: "om:state-changed",
 } as const;
 
@@ -282,7 +289,12 @@ export interface PiDesktopApi {
   ): Promise<DesktopAppState>;
   loginProvider(workspaceId: string, providerId: string): Promise<DesktopAppState>;
   logoutProvider(workspaceId: string, providerId: string): Promise<DesktopAppState>;
-  setProviderApiKey(workspaceId: string, providerId: string, apiKey: string): Promise<DesktopAppState>;
+  setProviderApiKey(
+    workspaceId: string,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string,
+  ): Promise<DesktopAppState>;
   setProviderBaseUrl(workspaceId: string, providerId: string, baseUrl: string): Promise<DesktopAppState>;
   setEnableSkillCommands(workspaceId: string, enabled: boolean): Promise<DesktopAppState>;
   setScopedModelPatterns(workspaceId: string, patterns: readonly string[]): Promise<DesktopAppState>;
@@ -348,12 +360,18 @@ export interface PiDesktopApi {
   getChangedFiles(workspaceId: string): Promise<{ path: string; status: "added" | "modified" | "deleted" | "untracked"; staged: boolean }[]>;
   getFileDiff(workspaceId: string, filePath: string): Promise<string>;
   stageFile(workspaceId: string, filePath: string): Promise<void>;
+  minimizeWindow(): Promise<void>;
   toggleWindowMaximize(): Promise<void>;
+  closeWindow(): Promise<void>;
   openExternal(url: string): Promise<void>;
   ontologyImportFiles(files: readonly OntologyImportFileInput[]): Promise<OntologyWorkbenchState>;
   ontologyConnectDatabase(input: OntologyDatabaseConnectionInput): Promise<OntologyWorkbenchState>;
   ontologyRemoveSource(id: string): Promise<OntologyWorkbenchState>;
   ontologySelectSources(ids: readonly string[]): Promise<OntologyWorkbenchState>;
+  ontologyRunPrecheck(): Promise<OntologyWorkbenchState>;
+  ontologySelectModelingDirections(ids: readonly string[]): Promise<OntologyWorkbenchState>;
+  ontologyStartInterview(): Promise<OntologyWorkbenchState>;
+  ontologySubmitInterviewAnswer(questionId: string, selectedOptionIds: readonly string[], note?: string): Promise<OntologyWorkbenchState>;
   ontologySendMessage(text: string): Promise<OntologyWorkbenchState>;
   ontologyRunPipeline(requirement?: string): Promise<OntologyWorkbenchState>;
   ontologyCreateClass(name: string, superClassName?: string): Promise<OntologyWorkbenchState>;
@@ -361,6 +379,7 @@ export interface PiDesktopApi {
   ontologyExport(format: OntologyExportFormat): Promise<OntologyWorkbenchState>;
   ontologyValidate(): Promise<OntologyWorkbenchState>;
   ontologyRunReasoner(): Promise<OntologyWorkbenchState>;
+  ontologyOpenDocument(documentId: string): Promise<void>;
   getThemeMode(): Promise<"system" | "light" | "dark">;
   getResolvedTheme(): Promise<"light" | "dark">;
   setThemeMode(mode: "system" | "light" | "dark"): Promise<string>;

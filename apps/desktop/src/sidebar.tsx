@@ -13,19 +13,18 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { AppView, SessionRecord, WorkspaceRecord, WorktreeRecord } from "./desktop-state";
-import { ArchiveIcon, ChevronDownIcon, DataImportIcon, ExtensionIcon, FolderIcon, OntologyModelerIcon, OwlExportIcon, PlusIcon, RestoreIcon, SettingsIcon, SkillIcon, WorktreeIcon } from "./icons";
+import type { AppView, WorkspaceRecord, WorktreeRecord } from "./desktop-state";
+import { DataImportIcon, FolderIcon, OntologyModelerIcon, OwlExportIcon, PiLogoMark, SettingsIcon } from "./icons";
 import type { PiDesktopApi } from "./ipc";
-import { formatRelativeTime } from "./string-utils";
 import type { WorkspaceMenuState } from "./hooks/use-workspace-menu";
-import type { ThreadGroup, ThreadListEntry } from "./thread-groups";
+import type { ThreadGroup } from "./thread-groups";
 import type { Dispatch, SetStateAction } from "react";
 import type { DesktopAppState } from "./desktop-state";
+import { cn } from "@/lib/utils";
 
 interface SidebarProps {
   readonly activeView: AppView;
   readonly selectedWorkspace: WorkspaceRecord | undefined;
-  readonly selectedSession: SessionRecord | undefined;
   readonly visibleWorkspaces: readonly WorkspaceRecord[];
   readonly threadGroups: readonly ThreadGroup[];
   readonly linkedWorktreeByWorkspaceId: Map<string, WorktreeRecord>;
@@ -37,21 +36,14 @@ interface SidebarProps {
     setSnapshot: Dispatch<SetStateAction<DesktopAppState | null>>,
     action: () => Promise<DesktopAppState>,
   ) => Promise<DesktopAppState>;
-  readonly onNewThread: () => void;
   readonly onSetActiveView: (view: AppView) => void;
-  readonly onOpenSkills: (workspaceId?: string) => void;
-  readonly onOpenExtensions: (workspaceId?: string) => void;
   readonly onOpenSettings: (workspaceId?: string) => void;
-  readonly onArchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
-  readonly onSelectSession: (target: { workspaceId: string; sessionId: string }) => void;
-  readonly onUnarchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
 }
 
 export function Sidebar(props: SidebarProps) {
   const {
     activeView,
     selectedWorkspace,
-    selectedSession,
     visibleWorkspaces,
     threadGroups,
     linkedWorktreeByWorkspaceId,
@@ -59,21 +51,14 @@ export function Sidebar(props: SidebarProps) {
     api,
     setSnapshot,
     updateSnapshot,
-    onNewThread,
     onSetActiveView,
-    onOpenSkills,
-    onOpenExtensions,
     onOpenSettings,
-    onArchiveSession,
-    onSelectSession,
-    onUnarchiveSession,
   } = props;
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  // Collision detection based on workspace row headers only (~30px top of each group),
-  // not the full group height including all sessions.
+  // Collision detection based on project row headers only.
   const headerCollision: CollisionDetection = (args) => {
     const pointerY = args.pointerCoordinates?.y;
     if (pointerY == null) return [];
@@ -117,30 +102,23 @@ export function Sidebar(props: SidebarProps) {
 
   const activeGroup = activeId ? rootGroups.find((g) => g.rootWorkspace.id === activeId) : undefined;
 
-  return (
-    <aside className="sidebar">
-      <div className="sidebar__top">
-        <button
-          className="sidebar__new"
-          type="button"
-          disabled={!selectedWorkspace}
-          onClick={onNewThread}
-        >
-          <PlusIcon />
-          <span>新建会话</span>
-        </button>
+  const navItemBase = "flex w-full min-h-[34px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-sm font-medium transition-colors";
+  const navItemInactive = "border-transparent text-[var(--muted-strong)]";
+  const navItemActive = "border-[#e1e5ee] bg-[#eef1f6] text-[var(--text-strong)] dark:border-[var(--line)] dark:bg-white/[0.06]";
 
-        <div className="sidebar__nav">
+  return (
+    <aside className="grid min-h-0 grid-rows-[auto_auto_1fr_auto] overflow-hidden border-r border-[#dde1ea] bg-[#f6f7fa] dark:border-[var(--line)] dark:bg-[var(--sidebar)]">
+      <div
+        className="flex h-[54px] items-center gap-2.5 px-4.5 pt-3 pb-2 text-[15px] font-bold whitespace-nowrap text-[var(--text-strong)]"
+        style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
+      >
+        <PiLogoMark />
+        <span>本体AI建模</span>
+      </div>
+      <div className="px-4 pt-0 pb-3.5">
+        <div className="mt-3 grid gap-1">
           <button
-            className={`sidebar__nav-item ${activeView === "threads" ? "sidebar__nav-item--active" : ""}`}
-            type="button"
-            onClick={() => onSetActiveView("threads")}
-          >
-            <FolderIcon />
-            <span>会话</span>
-          </button>
-          <button
-            className={`sidebar__nav-item ${activeView === "data-import" ? "sidebar__nav-item--active" : ""}`}
+            className={cn(navItemBase, activeView === "data-import" ? navItemActive : navItemInactive)}
             type="button"
             onClick={() => onSetActiveView("data-import")}
           >
@@ -148,7 +126,7 @@ export function Sidebar(props: SidebarProps) {
             <span>数据导入</span>
           </button>
           <button
-            className={`sidebar__nav-item ${activeView === "ontology-modeler" ? "sidebar__nav-item--active" : ""}`}
+            className={cn(navItemBase, activeView === "ontology-modeler" ? navItemActive : navItemInactive)}
             type="button"
             onClick={() => onSetActiveView("ontology-modeler")}
           >
@@ -156,7 +134,7 @@ export function Sidebar(props: SidebarProps) {
             <span>本体建模</span>
           </button>
           <button
-            className={`sidebar__nav-item ${activeView === "owl-export" ? "sidebar__nav-item--active" : ""}`}
+            className={cn(navItemBase, activeView === "owl-export" ? navItemActive : navItemInactive)}
             type="button"
             onClick={() => onSetActiveView("owl-export")}
           >
@@ -164,23 +142,7 @@ export function Sidebar(props: SidebarProps) {
             <span>OWL 导出</span>
           </button>
           <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() => onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
-          >
-            <SkillIcon />
-            <span>技能</span>
-          </button>
-          <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() => onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
-          >
-            <ExtensionIcon />
-            <span>扩展</span>
-          </button>
-          <button
-            className="sidebar__nav-item"
+            className={cn(navItemBase, activeView === "settings" ? navItemActive : navItemInactive)}
             type="button"
             onClick={() => onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
           >
@@ -190,13 +152,17 @@ export function Sidebar(props: SidebarProps) {
         </div>
       </div>
 
-      <div className="sidebar__section">
-        <div className="section__head">
-          <span>会话</span>
-          <div className="section__tools">
+      <div className="overflow-auto px-4 py-3.5">
+        <div className="mb-3 flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[var(--muted-subtle)]">
+          <span>项目</span>
+          <div className="flex items-center gap-2">
             <button
               aria-label="打开文件夹"
-              className="icon-button"
+              className={cn(
+                "grid h-7 w-7 place-items-center rounded-[9px] border border-transparent text-[var(--muted-strong)] transition-colors",
+                "hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]",
+                "disabled:cursor-default disabled:opacity-[0.45]",
+              )}
               type="button"
               onClick={() => {
                 void updateSnapshot(api, setSnapshot, () => api.pickWorkspace());
@@ -208,36 +174,32 @@ export function Sidebar(props: SidebarProps) {
         </div>
 
         {visibleWorkspaces.length === 0 ? (
-          <div className="empty-state" data-testid="empty-state">
-            <h2>还没有文件夹</h2>
-            <p>打开项目文件夹后，可以在这里管理工作区和会话。</p>
+          <div className="grid gap-2" data-testid="empty-state">
+            <h2 className="text-base font-semibold text-[var(--text-strong)]">还没有项目</h2>
+            <p className="text-sm text-[var(--muted)]">打开项目文件夹后，可以在这里管理项目流程。</p>
             <button
-              className="button button--primary"
+              className="inline-flex min-h-[34px] items-center justify-center rounded-[9px] border border-[var(--text-strong)] bg-[var(--text-strong)] px-3 text-sm font-medium text-white transition-colors hover:bg-[#31384d] hover:border-[#31384d] disabled:border-[#b7becc] disabled:bg-[#b7becc] disabled:text-white"
               type="button"
               onClick={() => {
                 void updateSnapshot(api, setSnapshot, () => api.pickWorkspace());
               }}
             >
-              打开第一个文件夹
+              打开第一个项目
             </button>
           </div>
         ) : (
           <DndContext sensors={sensors} collisionDetection={headerCollision} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
             <SortableContext items={rootGroupIds} strategy={verticalListSortingStrategy}>
-              <div className="workspace-list" data-testid="workspace-list">
+              <div className="grid gap-3.5" data-testid="workspace-list">
                 {rootGroups.map((group) => (
                   <SortableWorkspaceGroup
                     key={group.rootWorkspace.id}
                     group={group}
                     canDrag={canDrag}
                     selectedWorkspace={selectedWorkspace}
-                    selectedSession={selectedSession}
                     linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
                     wsMenu={wsMenu}
                     api={api}
-                    onArchiveSession={onArchiveSession}
-                    onSelectSession={onSelectSession}
-                    onUnarchiveSession={onUnarchiveSession}
                   />
                 ))}
                 {orphanGroups.map((group) => (
@@ -246,31 +208,23 @@ export function Sidebar(props: SidebarProps) {
                     group={group}
                     canDrag={false}
                     selectedWorkspace={selectedWorkspace}
-                    selectedSession={selectedSession}
                     linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
                     wsMenu={wsMenu}
                     api={api}
-                    onArchiveSession={onArchiveSession}
-                    onSelectSession={onSelectSession}
-                    onUnarchiveSession={onUnarchiveSession}
                   />
                 ))}
               </div>
             </SortableContext>
             <DragOverlay>
               {activeGroup ? (
-                <div className="workspace-group workspace-group--overlay">
+                <div className="pointer-events-none grid gap-0.5 opacity-60">
                   <WorkspaceGroupContent
                     group={activeGroup}
                     canDrag={false}
                     selectedWorkspace={selectedWorkspace}
-                    selectedSession={selectedSession}
                     linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
                     wsMenu={wsMenu}
                     api={api}
-                    onArchiveSession={onArchiveSession}
-                    onSelectSession={onSelectSession}
-                    onUnarchiveSession={onUnarchiveSession}
                   />
                 </div>
               ) : null}
@@ -288,13 +242,9 @@ interface WorkspaceGroupProps {
   readonly group: ThreadGroup;
   readonly canDrag: boolean;
   readonly selectedWorkspace: WorkspaceRecord | undefined;
-  readonly selectedSession: SessionRecord | undefined;
   readonly linkedWorktreeByWorkspaceId: Map<string, WorktreeRecord>;
   readonly wsMenu: WorkspaceMenuState;
   readonly api: PiDesktopApi;
-  readonly onArchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
-  readonly onSelectSession: (target: { workspaceId: string; sessionId: string }) => void;
-  readonly onUnarchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
 }
 
 function SortableWorkspaceGroup(props: WorkspaceGroupProps) {
@@ -315,7 +265,7 @@ function SortableWorkspaceGroup(props: WorkspaceGroupProps) {
     <section
       ref={setNodeRef}
       style={style}
-      className={`workspace-group ${isDragging ? "workspace-group--dragging" : ""}`}
+      className="grid gap-0.5"
     >
       <WorkspaceGroupContent
         {...props}
@@ -336,15 +286,11 @@ function WorkspaceGroupContent(
   props: WorkspaceGroupProps & { readonly dragHandleProps?: DragHandleProps },
 ) {
   const {
-    group: { rootWorkspace, threads, archivedThreads },
+    group: { rootWorkspace },
     selectedWorkspace,
-    selectedSession,
     linkedWorktreeByWorkspaceId,
     wsMenu,
     api,
-    onArchiveSession,
-    onSelectSession,
-    onUnarchiveSession,
     dragHandleProps,
   } = props;
 
@@ -352,32 +298,46 @@ function WorkspaceGroupContent(
     rootWorkspace.id === selectedWorkspace?.id ||
     rootWorkspace.id === selectedWorkspace?.rootWorkspaceId;
   const linkedWorktree = linkedWorktreeByWorkspaceId.get(rootWorkspace.id);
-  const archivedSectionOpen = wsMenu.expandedArchivedByWorkspace[rootWorkspace.id] ?? false;
-  const isCollapsed = wsMenu.collapsedWorkspaces[rootWorkspace.id] ?? false;
 
   return (
     <>
-      <div className={`workspace-row ${workspaceActive ? "workspace-row--active" : ""}`}>
+      <div
+        className={cn(
+          "relative grid w-full items-center gap-2.5 rounded-[9px] border border-transparent px-1 py-0.5 text-left text-[var(--text)] transition-colors",
+          "grid-cols-[minmax(0,1fr)_auto]",
+          "hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]",
+          workspaceActive && "text-[var(--text-strong)]",
+        )}
+      >
         <button
-          className={`workspace-row__select ${dragHandleProps ? "workspace-row__select--draggable" : ""}`}
-          onClick={() => wsMenu.toggleWorkspaceCollapsed(rootWorkspace.id)}
+          className={cn(
+            "relative grid w-full min-w-0 items-center gap-0 text-left text-inherit",
+            "grid-cols-[minmax(0,1fr)]",
+            "pl-[23px]",
+            dragHandleProps && "cursor-grab active:cursor-grabbing",
+          )}
+          onClick={() => wsMenu.selectWorkspace(rootWorkspace.id)}
           type="button"
           {...(dragHandleProps ? { ...dragHandleProps.attributes, ...dragHandleProps.listeners } : {})}
         >
-          <span className="workspace-row__icon" aria-hidden="true" data-collapsed={isCollapsed || undefined}>
-            <span className="workspace-row__icon-folder"><FolderIcon /></span>
-            <span className="workspace-row__icon-chevron"><ChevronDownIcon /></span>
+          <span className="pointer-events-none absolute left-0 top-1/2 grid h-[18px] w-[18px] -translate-y-1/2 place-items-center text-[var(--muted-icon)]" aria-hidden="true">
+            <FolderIcon />
           </span>
-          <span className="workspace-row__name">{rootWorkspace.name}</span>
+          <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-normal text-[var(--muted-strong)]">
+            {rootWorkspace.name}
+          </span>
         </button>
         <span
-          className="workspace-row__menu-wrap"
+          className="relative grid items-center justify-items-end"
           ref={wsMenu.workspaceMenuId === rootWorkspace.id ? wsMenu.workspaceMenuWrapRef : undefined}
         >
           <button
             aria-label={`${rootWorkspace.name} 的工作区操作`}
             aria-haspopup="menu"
-            className="icon-button workspace-row__menu-button"
+            className={cn(
+              "grid h-7 w-7 place-items-center rounded-[10px] border border-transparent text-lg leading-none text-[var(--muted-soft)] transition-colors",
+              "hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]",
+            )}
             aria-expanded={wsMenu.workspaceMenuId === rootWorkspace.id}
             type="button"
             onClick={(event) => {
@@ -389,9 +349,9 @@ function WorkspaceGroupContent(
             …
           </button>
           {wsMenu.workspaceMenuId === rootWorkspace.id ? (
-            <div className="workspace-menu">
+            <div className="absolute right-0 top-[calc(100%+8px)] z-10 grid min-w-[160px] gap-0.5 rounded-[14px] border border-[#d7dce8] bg-white/[0.96] p-1.5 shadow-[0_22px_56px_rgba(20,27,45,0.18)] dark:border-[var(--line)] dark:bg-[rgba(43,45,49,0.96)] dark:shadow-[0_22px_56px_rgba(0,0,0,0.4)]">
               <button
-                className="workspace-menu__item"
+                className="rounded-[10px] bg-transparent px-2.5 py-2 text-left text-[13px] text-[var(--text-strong)] hover:bg-[rgba(243,245,250,0.95)] dark:hover:bg-white/[0.06]"
                 type="button"
                 onClick={(event) =>
                   wsMenu.runWorkspaceMenuAction(event, () => {
@@ -403,7 +363,7 @@ function WorkspaceGroupContent(
               </button>
               {linkedWorktree ? (
                 <button
-                  className="workspace-menu__item workspace-menu__item--danger"
+                  className="rounded-[10px] bg-transparent px-2.5 py-2 text-left text-[13px] text-[var(--error)] hover:bg-[rgba(243,245,250,0.95)] dark:hover:bg-white/[0.06]"
                   type="button"
                   onClick={(event) =>
                     wsMenu.runWorkspaceMenuAction(event, () =>
@@ -415,7 +375,7 @@ function WorkspaceGroupContent(
                 </button>
               ) : (
                 <button
-                  className="workspace-menu__item"
+                  className="rounded-[10px] bg-transparent px-2.5 py-2 text-left text-[13px] text-[var(--text-strong)] hover:bg-[rgba(243,245,250,0.95)] dark:hover:bg-white/[0.06]"
                   type="button"
                   onClick={(event) =>
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.createWorktree(rootWorkspace.id))
@@ -425,14 +385,14 @@ function WorkspaceGroupContent(
                 </button>
               )}
               <button
-                className="workspace-menu__item"
+                className="rounded-[10px] bg-transparent px-2.5 py-2 text-left text-[13px] text-[var(--text-strong)] hover:bg-[rgba(243,245,250,0.95)] dark:hover:bg-white/[0.06]"
                 type="button"
                 onClick={(event) => wsMenu.runWorkspaceMenuAction(event, () => wsMenu.startRename(rootWorkspace))}
               >
                 编辑名称
               </button>
               <button
-                className="workspace-menu__item workspace-menu__item--danger"
+                className="rounded-[10px] bg-transparent px-2.5 py-2 text-left text-[13px] text-[var(--error)] hover:bg-[rgba(243,245,250,0.95)] dark:hover:bg-white/[0.06]"
                 type="button"
                 onClick={(event) => wsMenu.runWorkspaceMenuAction(event, () => wsMenu.removeWorkspace(rootWorkspace))}
               >
@@ -444,7 +404,7 @@ function WorkspaceGroupContent(
       </div>
       {wsMenu.workspaceRenameId === rootWorkspace.id ? (
         <form
-          className="workspace-rename"
+          className="mx-0 my-0.5 ml-[22px] grid gap-2 rounded-xl border border-[#d8deea] bg-white/[0.78] px-2.5 py-2.5 dark:border-[var(--line)] dark:bg-white/[0.04]"
           ref={wsMenu.workspaceRenamePanelRef}
           onSubmit={(event) => {
             event.preventDefault();
@@ -453,7 +413,7 @@ function WorkspaceGroupContent(
         >
           <input
             aria-label={`重命名 ${rootWorkspace.name}`}
-            className="workspace-rename__input"
+            className="w-full min-h-[34px] rounded-[10px] border border-[#d3d9e6] bg-white px-2.5 py-1.5 text-sm font-medium text-[var(--text-strong)] focus:border-[rgba(84,99,220,0.35)] focus:shadow-[0_0_0_3px_rgba(84,99,220,0.08)] dark:border-[var(--line)] dark:bg-[var(--surface)]"
             ref={wsMenu.workspaceRenameInputRef}
             value={wsMenu.workspaceRenameDraft}
             onChange={(event) => {
@@ -466,145 +426,23 @@ function WorkspaceGroupContent(
               }
             }}
           />
-          <div className="workspace-rename__actions">
-            <button className="workspace-rename__button" type="button" onClick={wsMenu.cancelRename}>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              className="min-h-[30px] rounded-[9px] border border-[#d3d9e6] bg-[#f8f9fd] px-2.5 text-xs font-medium text-[var(--muted-strong)] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
+              type="button"
+              onClick={wsMenu.cancelRename}
+            >
               取消
             </button>
-            <button className="workspace-rename__button workspace-rename__button--primary" type="submit">
+            <button
+              className="min-h-[30px] rounded-[9px] border border-[#4657cf] bg-[#4657cf] px-2.5 text-xs font-medium text-white dark:border-[var(--accent)] dark:bg-[var(--accent)]"
+              type="submit"
+            >
               保存
             </button>
           </div>
         </form>
       ) : null}
-      {!isCollapsed ? (
-        <>
-          <div className="session-list">
-            {threads.map((thread) => {
-              const active = thread.workspaceId === selectedWorkspace?.id && thread.session.id === selectedSession?.id;
-              return (
-                <ThreadSessionRow
-                  key={`${thread.workspaceId}:${thread.session.id}`}
-                  active={active}
-                  thread={thread}
-                  onAction={() =>
-                    onArchiveSession({
-                      workspaceId: thread.workspaceId,
-                      sessionId: thread.session.id,
-                    })
-                  }
-                  onSelect={() => onSelectSession({ workspaceId: thread.workspaceId, sessionId: thread.session.id })}
-                />
-              );
-            })}
-          </div>
-          {archivedThreads.length > 0 ? (
-            <div className="archived-thread-group">
-              <button
-                aria-expanded={archivedSectionOpen}
-                className="archived-thread-group__toggle"
-                type="button"
-                onClick={() => wsMenu.toggleArchived(rootWorkspace.id, !archivedSectionOpen)}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`archived-thread-group__chevron ${archivedSectionOpen ? "archived-thread-group__chevron--open" : ""}`}
-                >
-                  <ChevronDownIcon />
-                </span>
-                <span>已归档</span>
-                <span className="archived-thread-group__count">{archivedThreads.length}</span>
-              </button>
-              {archivedSectionOpen ? (
-                <div className="session-list session-list--archived">
-                  {archivedThreads.map((thread) => {
-                    const active =
-                      thread.workspaceId === selectedWorkspace?.id && thread.session.id === selectedSession?.id;
-                    return (
-                      <ThreadSessionRow
-                        key={`${thread.workspaceId}:${thread.session.id}`}
-                        active={active}
-                        archived
-                        thread={thread}
-                        onAction={() =>
-                          onUnarchiveSession({
-                            workspaceId: thread.workspaceId,
-                            sessionId: thread.session.id,
-                          })
-                        }
-                        onSelect={() => onSelectSession({ workspaceId: thread.workspaceId, sessionId: thread.session.id })}
-                      />
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </>
-      ) : null}
     </>
-  );
-}
-
-/* ── Thread session row ────────────────────────────────── */
-
-function sessionIndicatorVariant(thread: ThreadListEntry): "running" | "unseen" | "none" {
-  if (thread.session.status === "running") {
-    return "running";
-  }
-  if (thread.session.hasUnseenUpdate) {
-    return "unseen";
-  }
-  return "none";
-}
-
-function ThreadSessionRow({
-  active,
-  archived = false,
-  thread,
-  onAction,
-  onSelect,
-}: {
-  readonly active: boolean;
-  readonly archived?: boolean;
-  readonly thread: ThreadListEntry;
-  readonly onAction: () => void;
-  readonly onSelect: () => void;
-}) {
-  const indicatorVariant = sessionIndicatorVariant(thread);
-  return (
-    <div
-      className={`session-row ${active ? "session-row--active" : ""}`}
-      data-sidebar-indicator={indicatorVariant}
-      data-session-id={thread.session.id}
-    >
-      <button className="session-row__select" onClick={onSelect} type="button">
-        <span className="session-row__leading" aria-hidden="true">
-          {indicatorVariant === "running" ? <span className="session-row__status session-row__status--running" /> : null}
-          {indicatorVariant === "unseen" ? <span className="session-row__status session-row__status--unseen" /> : null}
-        </span>
-        <span className="session-row__body">
-          <span className="session-row__title-line">
-            <span className="session-row__title">{thread.session.title}</span>
-          </span>
-          {thread.session.preview ? <span className="session-row__preview">{thread.session.preview}</span> : null}
-        </span>
-      </button>
-      <span className="session-row__trailing">
-        {thread.environment.kind === "worktree" ? (
-          <span className="session-row__workspace-icon" aria-hidden="true" title="Worktree">
-            <WorktreeIcon />
-          </span>
-        ) : null}
-        <span className="session-row__time">{formatRelativeTime(thread.session.updatedAt)}</span>
-        <button
-          aria-label={`${archived ? "恢复" : "归档"} ${thread.session.title}`}
-          className="icon-button session-row__action"
-          type="button"
-          onClick={onAction}
-        >
-          {archived ? <RestoreIcon /> : <ArchiveIcon />}
-        </button>
-      </span>
-    </div>
   );
 }

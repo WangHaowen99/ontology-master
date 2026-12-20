@@ -165,7 +165,9 @@ export class DesktopAppStore implements AppStoreInternals {
     this.driver = new PiSdkDriver(driverOptions);
     this.catalogStore = new JsonCatalogStore({ catalogFilePath });
     this.worktreeManager = new GitWorktreeManager({ catalogStorage: this.catalogStore });
-    this.ontologyWorkbench = new OntologyWorkbenchStore(this);
+    this.ontologyWorkbench = new OntologyWorkbenchStore(this, {
+      documentDir: join(options.userDataDir, "ontology-workbench", "documents"),
+    });
     this.uiStateFilePath = join(options.userDataDir, "ui-state.json");
     this.transcriptStore = new JsonFileStore<PersistedTranscriptStoreValue>(options.userDataDir, "transcripts");
     this.attachmentStore = new JsonFileStore<ComposerAttachment[]>(options.userDataDir, "attachments");
@@ -302,7 +304,7 @@ export class DesktopAppStore implements AppStoreInternals {
           selectedWorkspaceId: target.workspaceId,
           selectedSessionId: target.sessionId,
           clearLastError: true,
-          activeView: "threads",
+          activeView: "data-import",
         }),
       );
     }
@@ -431,7 +433,9 @@ export class DesktopAppStore implements AppStoreInternals {
 
   async setActiveView(activeView: AppView): Promise<DesktopAppState> {
     await this.initialize();
-    if (this.state.activeView === "threads" && activeView !== "threads") {
+    const previousActiveView: AppView = this.state.activeView;
+    const nextActiveView = activeView === "threads" || activeView === "new-thread" ? "data-import" : activeView;
+    if (previousActiveView === "threads" && activeView !== "threads") {
       const sessionRef = this.selectedSessionRef();
       if (sessionRef) {
         await this.cancelPendingDialogsForSession(sessionRef);
@@ -439,7 +443,7 @@ export class DesktopAppStore implements AppStoreInternals {
     }
     this.state = {
       ...this.state,
-      activeView,
+      activeView: nextActiveView,
       lastError: undefined,
       revision: this.state.revision + 1,
     };
@@ -614,9 +618,14 @@ export class DesktopAppStore implements AppStoreInternals {
     );
   }
 
-  async setProviderApiKey(workspaceId: string, providerId: string, apiKey: string): Promise<DesktopAppState> {
+  async setProviderApiKey(
+    workspaceId: string,
+    providerId: string,
+    apiKey: string,
+    baseUrl?: string,
+  ): Promise<DesktopAppState> {
     return this.withRuntimeUpdate(workspaceId, (ws) =>
-      this.driver.runtimeSupervisor.setProviderApiKey(ws, providerId, apiKey),
+      this.driver.runtimeSupervisor.setProviderApiKey(ws, providerId, apiKey, baseUrl),
     );
   }
 
@@ -744,7 +753,10 @@ export class DesktopAppStore implements AppStoreInternals {
       const persisted = await this.readUiState();
       this.state = {
         ...this.state,
-        activeView: persisted.activeView ?? this.state.activeView,
+        activeView:
+          persisted.activeView === "threads" || persisted.activeView === "new-thread"
+            ? "data-import"
+            : (persisted.activeView ?? this.state.activeView),
         modelSettingsScopeMode: persisted.modelSettingsScopeMode ?? this.state.modelSettingsScopeMode,
         globalModelSettings: persisted.appGlobalModelSettings ?? this.state.globalModelSettings,
         notificationPreferences: {
@@ -942,6 +954,7 @@ export class DesktopAppStore implements AppStoreInternals {
       const runtimeByWorkspace = this.serializeEffectiveRuntimeState(workspaces, scopedModelSettingsByWorkspace);
 
       const activeView = options.activeView ?? this.state.activeView;
+      const normalizedActiveView = activeView === "threads" || activeView === "new-thread" ? "data-import" : activeView;
       const composerDraftSync = this.resolveComposerDraftSync(selectedWorkspaceId, selectedSessionId, options);
       this.state = {
         ...this.state,
@@ -949,7 +962,7 @@ export class DesktopAppStore implements AppStoreInternals {
         worktreesByWorkspace,
         selectedWorkspaceId,
         selectedSessionId,
-        activeView,
+        activeView: normalizedActiveView,
         runtimeByWorkspace,
         sessionCommandsBySession: mapToRecord(this.sessionState.sessionCommandsBySession),
         sessionExtensionUiBySession: this.serializeSessionExtensionUiState(),
@@ -1888,7 +1901,7 @@ export class DesktopAppStore implements AppStoreInternals {
       ...this.state,
       selectedWorkspaceId: sessionRef.workspaceId,
       selectedSessionId: sessionRef.sessionId,
-      activeView: "threads",
+      activeView: "data-import",
       composerDraft: this.resolveComposerDraft(sessionRef.workspaceId, sessionRef.sessionId),
       composerDraftSyncSource: "selection",
       composerDraftSyncNonce: this.state.composerDraftSyncNonce + 1,

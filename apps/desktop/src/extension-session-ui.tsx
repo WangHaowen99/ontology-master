@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { HostUiResponse } from "@pi-gui/session-driver";
 import { ChevronDownIcon, ChevronRightIcon } from "./icons";
 import type { SessionExtensionDialogRecord, SessionExtensionUiStateRecord } from "./desktop-state";
+import { cn } from "@/lib/utils";
 
 const ANSI_ESCAPE_PATTERN = /\u001B\[[0-?]*[ -/]*[@-~]/g;
 const DOCK_SEGMENT_SEPARATOR = "--------------------";
@@ -56,25 +57,25 @@ export function ExtensionDock({
   readonly onToggle: () => void;
 }) {
   return (
-    <div className={`extension-dock ${expanded ? "extension-dock--expanded" : ""}`} data-testid="extension-dock">
+    <div className={cn("mb-2.5", expanded && "pb-2.5 border-b border-[#edf0f6] dark:border-[var(--line)]")} data-testid="extension-dock">
       <button
         aria-controls="extension-dock-body"
         aria-expanded={expanded}
-        className="extension-dock__toggle"
+        className="flex w-full min-h-[34px] items-center gap-2.5 rounded-xl border border-[#e4e9f2] bg-[#f8fafc] px-2.5 py-[7px] text-left text-[var(--muted-strong)] transition-colors hover:bg-[#f4f7fb] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface-muted)]"
         data-testid="extension-dock-toggle"
         title={dock.summaryText}
         type="button"
         onClick={onToggle}
       >
-        <span className="extension-dock__summary" data-testid="extension-dock-summary">
+        <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em]" data-testid="extension-dock-summary">
           {dock.summaryText}
         </span>
-        <span className="extension-dock__chevron" aria-hidden="true">
+        <span className="h-4 w-4 shrink-0 text-[var(--muted-soft)] [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">
           {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </span>
       </button>
       {expanded ? (
-        <pre className="extension-dock__body" data-testid="extension-dock-body" id="extension-dock-body">
+        <pre className="mt-2 overflow-auto px-3 pt-2.5 pb-0 font-mono text-xs leading-normal whitespace-pre-wrap break-words text-[var(--muted-strong)] max-h-[min(220px,28vh)]" data-testid="extension-dock-body" id="extension-dock-body">
           {dock.bodyText}
         </pre>
       ) : null}
@@ -104,16 +105,16 @@ export function ExtensionDialog({
   }, [dialog]);
 
   return (
-    <div className="extension-dialog-backdrop">
-      <div className="extension-dialog" data-testid="extension-dialog">
-        <div className="extension-dialog__title">{dialog.title}</div>
-        {dialog.kind === "confirm" ? <p className="extension-dialog__body">{dialog.message}</p> : null}
+    <div className="fixed inset-0 z-30 grid place-items-center bg-[rgba(24,31,44,0.26)] p-6 backdrop-blur-[6px]">
+      <div className="grid w-full min-w-0 max-w-[560px] gap-3.5 rounded-[22px] border border-[#dfe4ee] bg-white p-[22px] shadow-[0_28px_80px_rgba(22,29,41,0.16)] dark:border-[var(--line)] dark:bg-[var(--surface)]" data-testid="extension-dialog">
+        <div className="text-xl font-semibold text-[var(--text-strong)]">{dialog.title}</div>
+        {dialog.kind === "confirm" ? <p className="m-0 text-sm leading-[1.65] text-[var(--muted-strong)]">{dialog.message}</p> : null}
 
         {dialog.kind === "select" ? (
-          <div className="extension-dialog__options">
+          <div className="grid gap-2">
             {dialog.options.map((option) => (
               <button
-                className="extension-dialog__option"
+                className="rounded-xl border border-[#e1e6ef] bg-[#f9fafc] px-3 py-[11px] text-left font-[inherit] text-[var(--text-strong)] transition-colors hover:border-[#cfd7ea] hover:bg-[#f2f5fb] dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
                 key={option}
                 type="button"
                 onClick={() => onRespond({ requestId: dialog.requestId, value: option })}
@@ -127,7 +128,7 @@ export function ExtensionDialog({
         {dialog.kind === "input" ? (
           <input
             autoFocus
-            className="skills-search"
+            className="min-h-[34px] w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-[7px] text-[13px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)]"
             placeholder={dialog.placeholder ?? "Enter a value"}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -137,13 +138,13 @@ export function ExtensionDialog({
         {dialog.kind === "editor" ? (
           <textarea
             autoFocus
-            className="extension-dialog__editor"
+            className="min-h-[180px] rounded-[14px] border border-[#d9e0ec] bg-white px-3.5 py-3 font-[inherit] text-[var(--text-strong)] resize-y dark:border-[var(--line)] dark:bg-[var(--surface)]"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
         ) : null}
 
-        <div className="extension-dialog__actions">
+        <div className="flex justify-end gap-2">
           <button
             className="button button--secondary"
             type="button"

@@ -10,6 +10,7 @@ import { hasFilesInDataTransfer } from "./composer-attachments";
 import { ExtensionDock, type ExtensionDockModel } from "./extension-session-ui";
 import { FileIcon, ModelIcon, ReasoningIcon, SettingsIcon, SkillIcon, SparkIcon, StatusIcon } from "./icons";
 import { QueuedComposerMessages } from "./queued-composer-messages";
+import { cn } from "@/lib/utils";
 
 interface ComposerSurfaceProps {
   readonly lastError?: string;
@@ -141,7 +142,13 @@ export function ComposerSurface({
 
   return (
     <div
-      className={`composer__surface ${isDragActive ? "composer__surface--drag-active" : ""}`}
+      className={cn(
+        "relative w-full overflow-visible rounded-2xl border bg-white px-3.5 py-2.5 shadow-[0_10px_24px_rgba(24,31,48,0.04)] transition-all duration-[160ms]",
+        "dark:border-[var(--line)] dark:bg-[var(--surface)]",
+        isDragActive
+          ? "border-[#6b7dd8] bg-[#fbfcff] shadow-[0_0_0_3px_rgba(107,125,216,0.16),0_12px_28px_rgba(42,57,115,0.12)] dark:bg-[var(--surface)]"
+          : "border-[#dfe4ee]",
+      )}
       data-testid={`${textareaTestId}-surface`}
       onPaste={onComposerPaste}
       onDragEnter={handleDragEnter}
@@ -150,24 +157,24 @@ export function ComposerSurface({
       onDragOver={handleDragOver}
     >
       {isDragActive ? (
-        <div className="composer__drop-indicator" data-testid="composer-drop-indicator">
+        <div className="absolute right-3.5 top-3 z-[2] rounded-full bg-[rgba(107,125,216,0.12)] px-2.5 py-1.5 text-xs font-medium text-[#4456b7]" data-testid="composer-drop-indicator">
           拖放图片或文件以添加附件
         </div>
       ) : null}
       {activeSlashCommand ? (
-        <div className="composer__slash-intent">
-          <span className="composer__slash-intent-icon" aria-hidden="true">
+        <div className="mb-2.5 flex items-center gap-2.5 border-b border-[#edf0f6] pb-2.5 dark:border-[var(--line)]">
+          <span className="grid h-5 w-5 place-items-center text-[var(--muted-strong)]" aria-hidden="true">
             <SlashCommandIcon command={activeSlashCommand} />
           </span>
-          <span className="composer__slash-intent-body">
-            <span className="composer__slash-intent-title">{activeSlashCommand.title}</span>
+          <span className="grid min-w-0 gap-px">
+            <span className="text-[13px] font-semibold text-[var(--text-strong)]">{activeSlashCommand.title}</span>
             {activeSlashCommandMeta ? (
-              <span className="composer__slash-intent-meta">{activeSlashCommandMeta}</span>
+              <span className="text-xs text-[var(--muted-soft)]">{activeSlashCommandMeta}</span>
             ) : null}
           </span>
           <button
             aria-label={`清除 ${activeSlashCommand.title}`}
-            className="composer__slash-intent-clear"
+            className="ml-auto grid h-6 w-6 place-items-center rounded-full text-[var(--muted-soft)] hover:bg-[var(--surface-muted)]"
             type="button"
             onClick={onClearSlashCommand}
           >
@@ -184,24 +191,24 @@ export function ComposerSurface({
         onSteerMessage={onSteerQueuedMessage}
       />
       {attachments.length > 0 ? (
-        <div className="composer__attachments">
+        <div className="flex flex-wrap gap-2 pb-2.5">
           {attachments.map((attachment) => (
-            <div className={`composer-attachment composer-attachment--${attachment.kind}`} key={attachment.id}>
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe4ee] bg-[#f5f7fb] py-1 pl-1 pr-2 dark:border-[var(--line)] dark:bg-[var(--surface-muted)]" key={attachment.id}>
               {attachment.kind === "image" ? (
                 <img
                   alt={attachment.name}
-                  className="composer-attachment__preview"
+                  className="h-8 w-8 rounded object-cover"
                   src={`data:${attachment.mimeType};base64,${attachment.data}`}
                 />
               ) : (
-                <span className="composer-attachment__icon" aria-hidden="true">
+                <span className="grid h-5 w-5 place-items-center text-[var(--muted-icon)]" aria-hidden="true">
                   <FileIcon />
                 </span>
               )}
-              <span className="composer-attachment__name">{attachment.name}</span>
+              <span className="max-w-[140px] overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-[var(--text-strong)]">{attachment.name}</span>
               <button
                 aria-label={`移除 ${attachment.name}`}
-                className="composer-attachment__remove"
+                className="grid h-4 w-4 place-items-center rounded-full text-xs text-[var(--muted-soft)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-strong)]"
                 type="button"
                 onClick={() => onRemoveAttachment(attachment.id)}
               >
@@ -215,28 +222,28 @@ export function ComposerSurface({
         <ExtensionDock dock={extensionDock} expanded={extensionDockExpanded} onToggle={onToggleExtensionDock} />
       ) : null}
       {lastError ? (
-        <div className="composer__error error-banner" data-testid="composer-error-banner">
+        <div className="mb-3 rounded-lg border border-[rgba(196,86,102,0.25)] bg-[rgba(196,86,102,0.06)] px-3 py-2 text-sm text-[var(--error-ink)]" data-testid="composer-error-banner">
           {lastError}
         </div>
       ) : null}
-      <div className="composer__editor">
+      <div className="relative grid gap-2.5">
         {topNotice}
         {showMentionMenu ? (
-          <div className="composer__menus">
-            <div className="mention-menu" data-testid="mention-menu" onWheel={(event) => event.stopPropagation()}>
+          <div className="relative">
+            <div className="absolute left-0 right-0 bottom-full z-20 mb-1.5 max-h-[240px] overflow-y-auto rounded-xl border border-[#dfe4ee] bg-white p-1 shadow-[0_4px_16px_rgba(22,29,41,0.1)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)]" data-testid="mention-menu" onWheel={(event) => event.stopPropagation()}>
               {mentionOptions.map((filePath, index) => {
                 const lastSlash = filePath.lastIndexOf("/");
                 const dirPart = lastSlash >= 0 ? filePath.slice(0, lastSlash + 1) : "";
                 const namePart = lastSlash >= 0 ? filePath.slice(lastSlash + 1) : filePath;
                 return (
                   <button
-                    className={`mention-menu__item ${index === selectedMentionIndex ? "mention-menu__item--active" : ""}`}
+                    className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-[#f4f7fb] dark:hover:bg-white/[0.08]", index === selectedMentionIndex && "bg-[#f4f7fb] dark:bg-white/[0.08]")}
                     key={filePath}
                     type="button"
                     onClick={() => onSelectMention(filePath)}
                   >
-                    {dirPart ? <span className="mention-menu__dirname">{dirPart}</span> : null}
-                    <span className="mention-menu__filename">{namePart}</span>
+                    {dirPart ? <span className="text-[var(--muted-soft)]">{dirPart}</span> : null}
+                    <span className="font-medium text-[var(--text-strong)]">{namePart}</span>
                   </button>
                 );
               })}
@@ -244,14 +251,14 @@ export function ComposerSurface({
           </div>
         ) : null}
         {showSlashMenu || (showSlashOptionMenu && selectedSlashCommand) ? (
-          <div className="composer__menus">
+          <div className="relative">
             {showSlashMenu ? (
-              <div className="slash-menu" data-testid="slash-menu" onWheel={(event) => event.stopPropagation()}>
+              <div className="absolute left-0 right-0 bottom-full z-20 mb-1.5 max-h-[360px] overflow-y-auto rounded-2xl border border-[#dfe4ee] bg-white p-1.5 shadow-[0_20px_48px_rgba(22,29,41,0.14)] dark:border-[var(--line)] dark:bg-[rgba(43,45,49,0.98)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.35)]" data-testid="slash-menu" onWheel={(event) => event.stopPropagation()}>
                 {slashSections.map((section) => (
-                  <div className="slash-menu__section" key={section.id}>
+                  <div className="border-t border-[#edf0f6] pt-1.5 mt-1.5 dark:border-[var(--line)] first:border-t-0 first:pt-0 first:mt-0" key={section.id}>
                     {section.title ? (
-                      <div className={`slash-menu__section-title slash-menu__section-title--${section.id}`}>
-                        <span className="slash-menu__section-icon" aria-hidden="true">
+                      <div className={cn("flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-soft)]", section.id === "runtime" && "text-[var(--accent)]")}>
+                        <span className="grid h-4 w-4 place-items-center" aria-hidden="true">
                           {section.id === "runtime" ? <SparkIcon /> : <SettingsIcon />}
                         </span>
                         <span>{section.title}</span>
@@ -259,35 +266,35 @@ export function ComposerSurface({
                     ) : null}
                     {section.items.map((command) => (
                       <button
-                        className={`slash-menu__item ${command.section === "runtime" ? "slash-menu__item--skill" : ""} ${selectedSlashCommand?.id === command.id ? "slash-menu__item--active" : ""}`}
+                        className={cn("flex w-full gap-2.5 rounded-xl border-none bg-none px-2.5 py-2 text-left transition-colors hover:bg-[#f4f7fb] dark:hover:bg-white/[0.06]", command.section === "runtime" ? "items-start" : "items-center", selectedSlashCommand?.id === command.id && "bg-[#f4f7fb] dark:bg-white/[0.06]")}
                         key={command.id}
                         type="button"
                         onClick={() => onSelectSlashCommand(command)}
                       >
-                        <span className="slash-menu__icon" aria-hidden="true">
+                        <span className="grid h-5 w-5 shrink-0 place-items-center text-[var(--muted-strong)]" aria-hidden="true">
                           <SlashCommandIcon command={command} />
                         </span>
                         {command.section === "runtime" ? (
-                          <span className="slash-menu__content slash-menu__content--skill">
-                            <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
-                              {command.sourceLabel ? <span className="slash-menu__skill-badge">{command.sourceLabel}</span> : null}
+                          <span className="min-w-0 flex-1 grid gap-0.5">
+                            <span className="flex items-center gap-2">
+                              <span className="text-[13px] font-semibold text-[var(--text-strong)]">{command.title}</span>
+                              {command.sourceLabel ? <span className="rounded-full bg-[#f1f3f8] px-2 py-0.5 text-[11px] font-semibold text-[var(--muted-soft)] dark:bg-white/[0.06]">{command.sourceLabel}</span> : null}
                               {command.compatibility?.status === "terminal-only" ? (
-                                <span className="slash-menu__skill-badge slash-menu__skill-badge--warning">仅终端</span>
+                                <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-[#fef3c7] text-[#92400e] dark:bg-[rgba(251,191,36,0.15)] dark:text-[#fbbf24]">仅终端</span>
                               ) : null}
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
-                            <span className="slash-menu__meta">
-                              <span className="slash-menu__command slash-menu__command--skill">{command.command}</span>
+                            <span className="text-xs text-[var(--muted-soft)] line-clamp-2">{command.description}</span>
+                            <span className="flex items-center gap-2">
+                              <span className="text-xs text-[var(--muted-soft)] rounded bg-[#f1f3f8] px-1 py-0.5 dark:bg-white/[0.06]">{command.command}</span>
                             </span>
                           </span>
                         ) : (
-                          <span className="slash-menu__content">
-                            <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
-                              <span className="slash-menu__command">{command.command}</span>
+                          <span className="min-w-0 flex-1 grid gap-0.5">
+                            <span className="flex items-center gap-2">
+                              <span className="text-[13px] font-semibold text-[var(--text-strong)]">{command.title}</span>
+                              <span className="text-xs text-[var(--muted-soft)]">{command.command}</span>
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="text-xs text-[var(--muted-soft)] line-clamp-2">{command.description}</span>
                           </span>
                         )}
                       </button>
@@ -297,24 +304,24 @@ export function ComposerSurface({
               </div>
             ) : null}
             {showSlashOptionMenu && selectedSlashCommand ? (
-              <div className="slash-menu slash-menu--options" data-testid="slash-options-menu" onWheel={(event) => event.stopPropagation()}>
-                <div className="slash-menu__search">{selectedSlashCommand.title}</div>
+              <div className="absolute left-0 right-0 bottom-full z-20 mb-1.5 max-h-[360px] overflow-y-auto rounded-2xl border border-[#dfe4ee] bg-white p-1.5 shadow-[0_20px_48px_rgba(22,29,41,0.14)] dark:border-[var(--line)] dark:bg-[rgba(43,45,49,0.98)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.35)]" data-testid="slash-options-menu" onWheel={(event) => event.stopPropagation()}>
+                <div className="px-3 py-2 text-[13px] font-semibold text-[var(--text-strong)] border-b border-[#edf0f6] dark:border-[var(--line)]">{selectedSlashCommand.title}</div>
                 {slashOptions.length > 0
                   ? slashOptions.map((option) => (
                       <button
-                        className={`slash-menu__option ${selectedSlashOption?.value === option.value ? "slash-menu__option--active" : ""}`}
+                        className={cn("flex w-full flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[#f4f7fb] dark:hover:bg-white/[0.06]", selectedSlashOption?.value === option.value && "bg-[#f4f7fb] dark:bg-white/[0.06]")}
                         key={option.value}
                         type="button"
                         onClick={() => onSelectSlashOption(option)}
                       >
-                        <span className="slash-menu__option-title">{option.label}</span>
-                        <span className="slash-menu__option-description">{option.description}</span>
+                        <span className="text-[13px] font-semibold text-[var(--text-strong)]">{option.label}</span>
+                        <span className="text-xs text-[var(--muted-soft)]">{option.description}</span>
                       </button>
                     ))
                   : slashOptionEmptyState ? (
-                      <div className="slash-menu__empty">
-                        <div className="slash-menu__empty-title">{slashOptionEmptyState.title}</div>
-                        <div className="slash-menu__empty-description">{slashOptionEmptyState.description}</div>
+                      <div className="px-3 py-4 text-center">
+                        <div className="text-[13px] font-semibold text-[var(--text-strong)]">{slashOptionEmptyState.title}</div>
+                        <div className="text-xs text-[var(--muted-soft)]">{slashOptionEmptyState.description}</div>
                       </div>
                     ) : null}
               </div>
@@ -333,7 +340,7 @@ export function ComposerSurface({
           onKeyDown={onComposerKeyDown}
           placeholder={textareaPlaceholder}
         />
-        <div className="composer__bar">{footer}</div>
+        <div className="mt-2 w-full">{footer}</div>
       </div>
     </div>
   );

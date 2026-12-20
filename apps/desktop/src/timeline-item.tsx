@@ -4,6 +4,7 @@ import { MessageMarkdown } from "./message-markdown";
 import { InlineDiff, extractDiffFromOutput } from "./diff-inline";
 import { ChevronRightIcon, CopyIcon, DiffIcon, FileIcon } from "./icons";
 import { extensionToLanguage } from "./syntax-highlight";
+import { cn } from "@/lib/utils";
 
 export function TimelineItem({
   item,
@@ -40,28 +41,28 @@ export function TimelineItem({
 function TimelineMessage({ item }: { readonly item: SessionTranscriptMessage }) {
   if (item.role === "user") {
     return (
-      <article className="timeline-item timeline-item--user">
-        <div className="timeline-item__bubble">
+      <article className="flex justify-end">
+        <div className="w-full max-w-[620px] rounded-2xl border border-[#dfe4ee] bg-[#f5f6fa] px-4 py-3 dark:border-[var(--line)] dark:bg-[var(--surface-muted)]">
           {item.attachments?.length ? (
-            <div className="timeline-item__attachments">
+            <div className="mb-2.5 flex flex-wrap gap-2.5">
               {item.attachments.map((attachment, index) =>
                 attachment.kind === "image" ? (
                   <img
                     alt={attachment.name ?? `Attachment ${index + 1}`}
-                    className="timeline-item__attachment timeline-item__attachment--image"
+                    className="h-[88px] w-[88px] rounded-xl border border-[#dfe4ee] object-cover dark:border-[var(--line)]"
                     key={`${item.id}:${index}`}
                     src={`data:${attachment.mimeType};base64,${attachment.data}`}
                   />
                 ) : (
                   <div
-                    className="timeline-item__attachment timeline-item__attachment--file"
+                    className="inline-flex max-w-full min-w-0 items-center gap-2.5 rounded-lg border border-[#dfe4ee] bg-[#edf1f7] px-2.5 py-1.5 dark:border-[var(--line)] dark:bg-[var(--surface-muted)]"
                     key={`${item.id}:${index}`}
                     title={attachment.fsPath}
                   >
-                    <span className="timeline-item__attachment-icon" aria-hidden="true">
+                    <span className="grid h-4 w-4 shrink-0 place-items-center text-[var(--muted-icon)]" aria-hidden="true">
                       <FileIcon />
                     </span>
-                    <span className="timeline-item__attachment-name">{attachment.name}</span>
+                    <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-medium text-[var(--text-strong)]">{attachment.name}</span>
                   </div>
                 ),
               )}
@@ -75,8 +76,8 @@ function TimelineMessage({ item }: { readonly item: SessionTranscriptMessage }) 
 
   if (item.role === "branchSummary" || item.role === "compactionSummary") {
     return (
-      <article className="timeline-item timeline-item--summary-card">
-        <div className="timeline-item__summary-eyebrow">
+      <article className="max-w-[760px] rounded-2xl border border-[rgba(210,177,98,0.36)] bg-[linear-gradient(180deg,rgba(255,247,226,0.92)_0%,rgba(255,252,244,0.98)_100%)] px-4 py-3.5 dark:border-[rgba(210,177,98,0.36)] dark:bg-[linear-gradient(180deg,rgba(52,43,20,0.92)_0%,rgba(42,36,18,0.98)_100%)]">
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8c5b0c] dark:text-[#d4a72c]">
           {item.role === "branchSummary" ? "Branch summary" : "Compaction summary"}
         </div>
         <MessageMarkdown text={item.text} />
@@ -85,7 +86,7 @@ function TimelineMessage({ item }: { readonly item: SessionTranscriptMessage }) 
   }
 
   return (
-    <article className="timeline-item timeline-item--assistant">
+    <article className="max-w-[760px]">
       <MessageMarkdown text={item.text} />
     </article>
   );
@@ -93,10 +94,15 @@ function TimelineMessage({ item }: { readonly item: SessionTranscriptMessage }) 
 
 function TimelineActivityItem({ item }: { readonly item: TimelineActivity }) {
   return (
-    <div className={`timeline-activity timeline-activity--${item.tone ?? "neutral"}`}>
-      <span className="timeline-activity__label">{item.label}</span>
-      {item.detail ? <span className="timeline-activity__detail">{item.detail}</span> : null}
-      {item.metadata ? <span className="timeline-activity__meta">{item.metadata}</span> : null}
+    <div
+      className={cn(
+        "flex flex-wrap items-baseline gap-1.5 text-[13px]",
+        item.tone === "error" ? "text-[var(--error-ink)]" : "text-[var(--muted-soft)]",
+      )}
+    >
+      <span className="text-inherit">{item.label}</span>
+      {item.detail ? <span className="text-[var(--muted-soft)]">{item.detail}</span> : null}
+      {item.metadata ? <span className="text-[var(--muted-soft)]">{item.metadata}</span> : null}
     </div>
   );
 }
@@ -125,34 +131,40 @@ function TimelineToolCallItem({
   };
 
   return (
-    <article className={`timeline-tool timeline-tool--${item.status}`}>
-      <div className="timeline-tool__header-row">
+    <article
+      className={cn(
+        "grid max-w-[760px] gap-0.5 p-0",
+        item.status === "running" && "[&_.tl-tool-label]:text-[var(--muted-strong)]",
+        item.status === "error" && "[&_.tl-tool-label]:text-[var(--error-ink)]",
+      )}
+    >
+      <div className="flex items-center gap-1">
         <button
-          className="timeline-tool__header"
+          className="flex flex-1 cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-left hover:bg-[var(--surface-muted)] disabled:cursor-default disabled:hover:bg-transparent"
           type="button"
           aria-expanded={expanded}
           disabled={!hasContent}
           onClick={() => onToggle?.(item.callId)}
         >
           {hasContent ? (
-            <span className={`timeline-tool__chevron ${expanded ? "timeline-tool__chevron--expanded" : ""}`}>
+            <span className={cn("inline-flex h-4 w-4 shrink-0 transition-transform duration-150", expanded && "rotate-90")}>
               <ChevronRightIcon />
             </span>
           ) : null}
-          <span className="timeline-tool__label">{compactLabel}</span>
+          <span className="tl-tool-label text-[13px] leading-normal text-[var(--muted-strong)]">{compactLabel}</span>
           {diffStats ? (
-            <span className="timeline-tool__diff-stats">
-              <span className="timeline-tool__stat-add">+{diffStats.added}</span>
+            <span className="ml-1.5 font-mono text-xs">
+              <span className="text-[#2ea043]">+{diffStats.added}</span>
               {" "}
-              <span className="timeline-tool__stat-del">-{diffStats.removed}</span>
+              <span className="text-[#f85149]">-{diffStats.removed}</span>
             </span>
           ) : null}
-          <span className="timeline-tool__meta-inline">{`${item.toolName} \u00b7 ${statusLabel(item.status)}`}</span>
+          <span className="ml-1.5 whitespace-nowrap text-xs text-[var(--muted-soft)]">{`${item.toolName} \u00b7 ${statusLabel(item.status)}`}</span>
         </button>
         {filePath && onViewFileInDiff ? (
           <button
             aria-label={`View ${filePath} in changes`}
-            className="icon-button timeline-tool__view-in-diff"
+            className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded border border-transparent text-[var(--muted-soft)] transition-colors hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] hover:text-[var(--ink)] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]"
             data-testid="timeline-tool-view-in-diff"
             type="button"
             onClick={(event) => {
@@ -165,20 +177,20 @@ function TimelineToolCallItem({
         ) : null}
       </div>
       {expanded && hasContent ? (
-        <div className="timeline-tool__body">
+        <div className="mt-1.5 max-h-[400px] overflow-auto rounded-md border border-[var(--border)]">
           {diffText ? (
             <>
-              <div className="timeline-tool__diff-header">
-                <span className="timeline-tool__diff-filename">
+              <div className="flex items-center justify-between bg-[var(--surface-muted)] px-3 py-1.5">
+                <span className="font-mono text-xs text-[var(--text-strong)]">
                   {extractFilename(item.input)}
                   {diffStats ? (
-                    <span className="timeline-tool__diff-stats">
-                      {" "}<span className="timeline-tool__stat-add">+{diffStats.added}</span>
-                      {" "}<span className="timeline-tool__stat-del">-{diffStats.removed}</span>
+                    <span className="ml-1.5 font-mono text-xs">
+                      {" "}<span className="text-[#2ea043]">+{diffStats.added}</span>
+                      {" "}<span className="text-[#f85149]">-{diffStats.removed}</span>
                     </span>
                   ) : null}
                 </span>
-                <button className="icon-button timeline-tool__copy" type="button" onClick={handleCopy} aria-label="Copy">
+                <button className="grid h-7 w-7 place-items-center rounded-[9px] border border-transparent text-[var(--muted-strong)] transition-colors hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]" type="button" onClick={handleCopy} aria-label="Copy">
                   <CopyIcon />
                 </button>
               </div>
@@ -186,12 +198,12 @@ function TimelineToolCallItem({
             </>
           ) : (
             <>
-              <div className="timeline-tool__body-actions">
-                <button className="icon-button timeline-tool__copy" type="button" onClick={handleCopy} aria-label="Copy">
+              <div className="flex items-center justify-end px-2 py-1">
+                <button className="grid h-7 w-7 place-items-center rounded-[9px] border border-transparent text-[var(--muted-strong)] transition-colors hover:border-[rgba(210,215,226,0.85)] hover:bg-white/[0.62] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.06]" type="button" onClick={handleCopy} aria-label="Copy">
                   <CopyIcon />
                 </button>
               </div>
-              <pre className="timeline-tool__pre">{formatToolContent(item.input, item.output)}</pre>
+              <pre className="overflow-auto whitespace-pre-wrap break-words bg-[var(--surface-muted)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--text)]">{formatToolContent(item.input, item.output)}</pre>
             </>
           )}
         </div>
@@ -247,6 +259,30 @@ function countDiffStats(diff: string): { added: number; removed: number } {
   return { added, removed };
 }
 
+function TimelineSummaryItem({ item }: { readonly item: TimelineSummary }) {
+  if (item.presentation === "divider") {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--line)] py-3 text-[13px]">
+        <span className="font-medium text-[var(--text-strong)]">{item.label}</span>
+        {item.metadata ? <span className="text-[var(--muted-soft)]">{item.metadata}</span> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 text-[13px] text-[var(--muted-soft)]">
+      <span className="text-inherit">{item.label}</span>
+      {item.metadata ? <span className="text-[var(--muted-soft)]">{item.metadata}</span> : null}
+    </div>
+  );
+}
+
+function statusLabel(status: "running" | "success" | "error"): string {
+  if (status === "running") return "running";
+  if (status === "success") return "done";
+  return "failed";
+}
+
 function formatToolContent(input: unknown, output: unknown): string {
   const parts: string[] = [];
   if (input !== undefined) {
@@ -256,28 +292,4 @@ function formatToolContent(input: unknown, output: unknown): string {
     parts.push(typeof output === "string" ? output : JSON.stringify(output, null, 2));
   }
   return parts.join("\n\n");
-}
-
-function statusLabel(status: "running" | "success" | "error") {
-  if (status === "running") return "running";
-  if (status === "success") return "done";
-  return "failed";
-}
-
-function TimelineSummaryItem({ item }: { readonly item: TimelineSummary }) {
-  if (item.presentation === "divider") {
-    return (
-      <div className="timeline-summary">
-        <span>{item.label}</span>
-        {item.metadata ? <span className="timeline-summary__meta">{item.metadata}</span> : null}
-      </div>
-    );
-  }
-
-  return (
-    <div className="timeline-activity timeline-activity--summary">
-      <span className="timeline-activity__label">{item.label}</span>
-      {item.metadata ? <span className="timeline-activity__meta">{item.metadata}</span> : null}
-    </div>
-  );
 }

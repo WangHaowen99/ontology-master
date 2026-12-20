@@ -30,28 +30,28 @@ test("ontology workbench exposes Chinese VS Code style navigation and model conf
     const window = await harness.firstWindow();
     await waitForWorkspaceByPath(window, workspacePath);
 
-    const menu = window.getByTestId("app-menu");
-    await expect(menu).toBeVisible();
-    await expect(menu.getByRole("button", { name: "数据导入" })).toBeVisible();
-    await expect(menu.getByRole("button", { name: "本体建模" })).toBeVisible();
-    await expect(menu.getByRole("button", { name: "模型配置" })).toBeVisible();
-    await expect(menu.getByRole("button", { name: "主题" })).toBeVisible();
+    await expect(window.getByTestId("app-menu")).toHaveCount(0);
 
-    await menu.getByRole("button", { name: "本体建模" }).click();
+    await window.getByRole("button", { name: "本体建模" }).click();
     await expect(window.locator(".ontology-workbench-nav")).toBeVisible();
     await expect(window.locator(".ontology-workbench-nav").getByRole("button", { name: "数据导入" })).toBeVisible();
     await window.locator(".ontology-workbench-nav").getByRole("button", { name: "数据导入" }).click();
     await expect(window.locator(".data-import-view")).toBeVisible();
 
-    await menu.getByRole("button", { name: "模型配置" }).click();
+    await window.getByRole("button", { name: "设置" }).click();
     await expect(window.getByTestId("settings-surface")).toBeVisible();
+    await window.getByRole("button", { name: "模型配置", exact: true }).click();
     await expect(window.locator(".view-header__title")).toHaveText("模型配置");
-    await expect(window.getByLabel("搜索服务商")).toBeVisible();
-
     const allProviders = window.locator(".settings-section", {
       has: window.locator(".settings-section__title", { hasText: "全部服务商" }),
     });
-    const openAiRow = allProviders.locator(".settings-row", {
+    await expect(allProviders.locator(".settings-disclosure")).not.toHaveAttribute("open", "");
+    await expect(allProviders.getByLabel("搜索服务商")).toBeHidden();
+
+    const commonProviders = window.locator(".settings-section", {
+      has: window.locator(".settings-section__title", { hasText: "常用服务商" }),
+    });
+    const openAiRow = commonProviders.locator(".settings-row", {
       has: window.locator(".settings-row__title", { hasText: /^openai$/ }),
     });
     await openAiRow.getByRole("button", { name: "设置 API Key" }).click();
